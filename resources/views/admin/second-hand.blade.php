@@ -112,7 +112,12 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[11px] font-bold text-apple-text uppercase mb-1 font-headline">Brand *</label>
-                    <input type="text" id="shBrand" name="brand" required placeholder="e.g. Samsung, LG, Voltas" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-apple-border text-xs font-semibold focus:outline-none focus:bg-white" />
+                    <select id="shBrand" name="brand" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-apple-border text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-purple-500/20">
+                        <option value="">Select Brand</option>
+                        @foreach($brands as $br)
+                            <option value="{{ $br->name }}">{{ $br->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-apple-text uppercase mb-1 font-headline">Size / Capacity *</label>
@@ -319,7 +324,17 @@
         document.getElementById('secondHandForm').action = "/second-hand/" + item.id + "/update";
         document.getElementById('shTitle').value = item.title;
         document.getElementById('shCategory').value = item.category || '';
-        document.getElementById('shBrand').value = item.brand;
+        const shBrandEl = document.getElementById('shBrand');
+        if (shBrandEl) {
+            const bVal = item.brand || '';
+            if (bVal && !Array.from(shBrandEl.options).some(o => o.value === bVal)) {
+                const opt = document.createElement('option');
+                opt.value = bVal;
+                opt.textContent = bVal;
+                shBrandEl.appendChild(opt);
+            }
+            shBrandEl.value = bVal;
+        }
         document.getElementById('shSize').value = item.size;
         document.getElementById('shPrice').value = item.price;
         document.getElementById('shStock').value = item.stock;

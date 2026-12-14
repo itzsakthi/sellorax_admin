@@ -81,9 +81,9 @@
                         </td>
 
                         <td class="py-3.5 px-5 text-center">
-                            <form action="{{ route('admin.service.status', $srv->id) }}" method="POST" class="inline-block">
+                            <form action="{{ route('admin.service.status', $srv->id ?? $bid) }}" method="POST" class="inline-block">
                                 @csrf
-                                <select name="status" onchange="this.form.submit()" class="px-2 py-1 rounded-xl border text-[11px] font-bold focus:outline-none transition-colors cursor-pointer {{ $status === 'Completed & Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : ($status === 'Cancelled' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-blue-50 text-blue-800 border-blue-200') }}">
+                                <select name="status" data-prev="{{ $status }}" onchange="openStatusConfirm(this)" class="px-2 py-1 rounded-xl border text-[11px] font-bold focus:outline-none transition-colors cursor-pointer {{ $status === 'Completed & Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : ($status === 'Cancelled' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-blue-50 text-blue-800 border-blue-200') }}">
                                     <option value="Scheduled" {{ $status === 'Scheduled' ? 'selected' : '' }}>Scheduled</option>
                                     <option value="In Progress" {{ $status === 'In Progress' ? 'selected' : '' }}>In Progress</option>
                                     <option value="Completed & Verified" {{ $status === 'Completed & Verified' ? 'selected' : '' }}>Completed & Verified</option>
@@ -172,6 +172,7 @@
                 <div class="space-y-1">
                     <label class="block font-bold text-slate-700">Estimated Price (₹)</label>
                     <input type="number" step="0.01" id="srv_estimated_amount" name="estimated_amount" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none" />
+                    <p id="srv_price_locked_hint" class="hidden text-[10px] text-rose-600 font-semibold">Price is locked for Completed & Verified / Cancelled bookings.</p>
                 </div>
             </div>
 
@@ -206,13 +207,23 @@
 <script>
     function editServiceModal(item) {
         const form = document.getElementById('editServiceForm');
-        form.action = `/service-requests/${item.id}/update`;
+        const targetId = item.id || item.booking_number;
+        form.action = `/service-requests/${targetId}/update`;
         document.getElementById('srv_customer_name').value = item.customer_name || '';
         document.getElementById('srv_mobile').value = item.mobile || '';
         document.getElementById('srv_appliance').value = item.appliance || '';
         document.getElementById('srv_issue').value = item.issue || '';
         document.getElementById('srv_slot').value = item.slot || '';
-        document.getElementById('srv_estimated_amount').value = item.estimated_amount || item.inspection_fee || 199;
+        const priceEl = document.getElementById('srv_estimated_amount');
+        const lockHint = document.getElementById('srv_price_locked_hint');
+        priceEl.value = item.estimated_amount || item.inspection_fee || 199;
+
+        const isLocked = ['Completed & Verified', 'Cancelled'].includes(item.status);
+        priceEl.readOnly = isLocked;
+        priceEl.classList.toggle('bg-slate-100', isLocked);
+        priceEl.classList.toggle('cursor-not-allowed', isLocked);
+        if (lockHint) lockHint.classList.toggle('hidden', !isLocked);
+
         document.getElementById('srv_technician').value = item.technician || '';
         document.getElementById('srv_status').value = item.status || 'Scheduled';
         document.getElementById('editServiceModal').classList.remove('hidden');

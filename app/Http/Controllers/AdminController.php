@@ -11,6 +11,8 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ScrapRequest;
 use App\Models\SecondHandProduct;
+use App\Models\ServiceAppliance;
+use App\Models\ServiceIssue;
 use App\Models\ServiceRequest;
 use App\Models\SubCategory;
 use App\Models\User;
@@ -449,7 +451,8 @@ class AdminController extends Controller
     public function secondHand()
     {
         $products = SecondHandProduct::latest()->get();
-        return view('admin.second-hand', compact('products'));
+        $brands = Brand::orderBy('name')->get();
+        return view('admin.second-hand', compact('products', 'brands'));
     }
  
     public function storeSecondHand(Request $request)
@@ -612,7 +615,7 @@ class AdminController extends Controller
 
     public function updateServiceStatus(Request $request, $id)
     {
-        $service = ServiceRequest::findOrFail($id);
+        $service = ServiceRequest::where('id', $id)->orWhere('booking_number', $id)->firstOrFail();
         $service->update([
             'status' => $request->input('status', 'Completed & Verified'),
             'technician' => $request->input('technician', $service->technician),
@@ -623,14 +626,16 @@ class AdminController extends Controller
 
     public function updateServiceRequest(Request $request, $id)
     {
-        $service = ServiceRequest::findOrFail($id);
+        $service = ServiceRequest::where('id', $id)->orWhere('booking_number', $id)->firstOrFail();
+        $isLocked = in_array($service->status, ['Completed & Verified', 'Cancelled'], true);
+
         $service->update([
             'customer_name' => $request->input('customer_name', $service->customer_name),
             'mobile' => $request->input('mobile', $service->mobile),
             'appliance' => $request->input('appliance', $service->appliance),
             'issue' => $request->input('issue', $service->issue),
             'slot' => $request->input('slot', $service->slot),
-            'estimated_amount' => $request->input('estimated_amount', $service->estimated_amount),
+            'estimated_amount' => $isLocked ? $service->estimated_amount : $request->input('estimated_amount', $service->estimated_amount),
             'technician' => $request->input('technician', $service->technician),
             'status' => $request->input('status', $service->status),
         ]);
@@ -640,10 +645,107 @@ class AdminController extends Controller
 
     public function destroyServiceRequest($id)
     {
-        $service = ServiceRequest::findOrFail($id);
+        $service = ServiceRequest::where('id', $id)->orWhere('booking_number', $id)->firstOrFail();
         $service->delete();
 
         return redirect()->route('admin.service-requests')->with('success', "Service request deleted successfully!");
+    }
+
+    // ==========================================
+    // OPERATIONS: SERVICE CATALOG (Appliances & Issues)
+    // ==========================================
+
+    public function serviceCatalog()
+    {
+        $appliances = ServiceAppliance::with(['issues' => function ($q) {
+            $q->orderBy('id');
+        }])->orderBy('sort_order')->orderBy('id')->get();
+
+        return view('admin.service-catalog', compact('appliances'));
+    }
+
+    public function storeServiceAppliance(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'icon' => 'nullable|string|max:50',
+        ]);
+
+        ServiceAppliance::create([
+            'name' => trim($request->name),
+            'icon' => $request->filled('icon') ? trim($request->icon) : '🔧',
+            'sort_order' => (int) (ServiceAppliance::max('sort_order') + 1),
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service appliance added!');
+    }
+
+    public function updateServiceAppliance(Request $request, $id)
+    {
+        $appliance = ServiceAppliance::findOrFail($id);
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'icon' => 'nullable|string|max:50',
+        ]);
+
+        $appliance->update([
+            'name' => trim($request->name),
+            'icon' => $request->filled('icon') ? trim($request->icon) : $appliance->icon,
+        ]);
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service appliance updated!');
+    }
+
+    public function destroyServiceAppliance($id)
+    {
+        $appliance = ServiceAppliance::findOrFail($id);
+        ServiceIssue::where('service_appliance_id', $appliance->id)->delete();
+        $appliance->delete();
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service appliance and its issues deleted!');
+    }
+
+    public function storeServiceIssue(Request $request)
+    {
+        $request->validate([
+            'service_appliance_id' => 'required|integer|exists:service_appliances,id',
+            'issue_name' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0',
+        ]);
+
+        ServiceIssue::create([
+            'service_appliance_id' => (int) $request->service_appliance_id,
+            'issue_name' => trim($request->issue_name),
+            'price' => (float) $request->price,
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service issue added!');
+    }
+
+    public function updateServiceIssue(Request $request, $id)
+    {
+        $issue = ServiceIssue::findOrFail($id);
+        $request->validate([
+            'issue_name' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0',
+        ]);
+
+        $issue->update([
+            'issue_name' => trim($request->issue_name),
+            'price' => (float) $request->price,
+        ]);
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service issue & price updated!');
+    }
+
+    public function destroyServiceIssue($id)
+    {
+        $issue = ServiceIssue::findOrFail($id);
+        $issue->delete();
+
+        return redirect()->route('admin.service-catalog')->with('success', 'Service issue deleted!');
     }
 
     // ==========================================

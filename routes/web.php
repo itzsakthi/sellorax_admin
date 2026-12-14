@@ -71,6 +71,15 @@ Route::middleware([AdminAuthMiddleware::class])->group(function () {
     Route::post('/service-requests/{id}/update', [AdminController::class, 'updateServiceRequest'])->name('admin.service.update');
     Route::delete('/service-requests/{id}', [AdminController::class, 'destroyServiceRequest'])->name('admin.service.destroy');
 
+    // SERVICE CATALOG (Appliances & Issues)
+    Route::get('/service-catalog', [AdminController::class, 'serviceCatalog'])->name('admin.service-catalog');
+    Route::post('/service-catalog/appliances', [AdminController::class, 'storeServiceAppliance'])->name('admin.service-catalog.appliances.store');
+    Route::post('/service-catalog/appliances/{id}/update', [AdminController::class, 'updateServiceAppliance'])->name('admin.service-catalog.appliances.update');
+    Route::delete('/service-catalog/appliances/{id}', [AdminController::class, 'destroyServiceAppliance'])->name('admin.service-catalog.appliances.destroy');
+    Route::post('/service-catalog/issues', [AdminController::class, 'storeServiceIssue'])->name('admin.service-catalog.issues.store');
+    Route::post('/service-catalog/issues/{id}/update', [AdminController::class, 'updateServiceIssue'])->name('admin.service-catalog.issues.update');
+    Route::delete('/service-catalog/issues/{id}', [AdminController::class, 'destroyServiceIssue'])->name('admin.service-catalog.issues.destroy');
+
     // CUSTOMERS
     Route::get('/active-list', [AdminController::class, 'activeList'])->name('admin.active-list');
     Route::get('/inactive-list', [AdminController::class, 'inactiveList'])->name('admin.inactive-list');

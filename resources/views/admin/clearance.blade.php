@@ -155,13 +155,6 @@
                         @foreach($brands as $br)
                             <option value="{{ $br->name }}">{{ $br->name }}</option>
                         @endforeach
-                        <option value="Samsung">Samsung</option>
-                        <option value="LG">LG</option>
-                        <option value="Voltas">Voltas</option>
-                        <option value="Whirlpool">Whirlpool</option>
-                        <option value="Sony">Sony</option>
-                        <option value="Daikin">Daikin</option>
-                        <option value="Godrej">Godrej</option>
                     </select>
                 </div>
             </div>
@@ -251,7 +244,12 @@
                 </div>
                 <div class="space-y-1">
                     <label class="block font-bold text-slate-700">Brand</label>
-                    <input type="text" id="edit_brand" name="brand" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none" />
+                    <select id="edit_brand" name="brand" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                        <option value="OEM">Select Brand</option>
+                        @foreach($brands as $br)
+                            <option value="{{ $br->name }}">{{ $br->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
 
@@ -499,7 +497,17 @@
         form.action = `/clearance-stock/${item.id}/update`;
         document.getElementById('edit_title').value = item.title || '';
         document.getElementById('edit_category').value = item.category || '';
-        document.getElementById('edit_brand').value = item.brand || '';
+        const editBrandEl = document.getElementById('edit_brand');
+        if (editBrandEl) {
+            const bVal = item.brand || 'OEM';
+            if (!Array.from(editBrandEl.options).some(o => o.value === bVal)) {
+                const opt = document.createElement('option');
+                opt.value = bVal;
+                opt.textContent = bVal;
+                editBrandEl.appendChild(opt);
+            }
+            editBrandEl.value = bVal;
+        }
         document.getElementById('edit_size').value = item.size || '';
         document.getElementById('edit_warranty').value = item.warranty || '';
         document.getElementById('edit_price').value = item.price || 0;
