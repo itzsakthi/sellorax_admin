@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Login with Mobile OTP - EasySell')
+@section('title', 'Login with Mobile OTP - Sellorax')
 
 @section('content')
 <div class="min-h-[70vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-md w-full bg-surface-container-lowest p-8 rounded-3xl border border-slate-100 shadow-xl space-y-6">
-        <div class="text-center space-y-2">
-            <div class="w-12 h-12 rounded-2xl bg-brand-green-surface text-primary flex items-center justify-center mx-auto shadow-xs">
-                <span class="material-symbols-outlined text-[26px]">verified_user</span>
+        <div class="text-center space-y-3">
+            <div class="flex items-center justify-center">
+                <img src="{{ asset('sellorax_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('sellorax_logo.jpg') }}';" alt="Sellorax Official Logo" class="h-12 w-auto max-w-[200px] object-contain mx-auto drop-shadow-xs" />
             </div>
-            <h1 class="font-headline text-2xl font-extrabold text-on-surface">Login to EasySell</h1>
+            <h1 class="font-headline text-2xl font-extrabold text-on-surface">Login to Sellorax</h1>
             <p class="text-xs text-slate-text-body">Fast & secure OTP login for managing appliance valuations and orders.</p>
         </div>
 
@@ -24,7 +24,7 @@
             <button onclick="handlePageSendOTP()" class="w-full py-3.5 rounded-2xl bg-primary text-white font-headline font-bold text-sm hover:bg-brand-green-deep transition-all shadow-md active:scale-95">
                 Send Verification OTP
             </button>
-        </div>
+        </div> 
 
         <div id="pageLoginStep2" class="space-y-4 hidden">
             <p class="text-xs text-slate-text-body text-center">Enter the 4-digit verification code sent to <strong id="pageSentDisplay">+91 98400 12345</strong>.</p>
@@ -40,7 +40,7 @@
         </div>
 
         <div class="text-center text-[11px] text-slate-text-subtle pt-2 border-t border-slate-100">
-            By continuing, you agree to EasySell's <a href="{{ route('terms') }}" class="text-primary font-bold hover:underline">Terms of Service</a> & <a href="{{ route('privacy') }}" class="text-primary font-bold hover:underline">Privacy Policy</a>.
+            By continuing, you agree to Sellorax's <a href="{{ route('terms') }}" class="text-primary font-bold hover:underline">Terms of Service</a> & <a href="{{ route('privacy') }}" class="text-primary font-bold hover:underline">Privacy Policy</a>.
         </div>
     </div>
 </div>

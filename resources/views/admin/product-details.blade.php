@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Product Details & Size Matrix - EasySell Console')
+@section('title', 'Product Details & Size Matrix - Sellorax Console')
 @section('page_title', 'Product Details & Size Configurator')
 
 @section('content')

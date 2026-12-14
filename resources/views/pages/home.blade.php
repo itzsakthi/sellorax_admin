@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'EasySell - Sell Old Appliances & Buy Refurbished Electronics in Chennai')
+@section('title', 'Sellorax - Sell Old Appliances & Buy Refurbished Electronics in Chennai')
 
 @section('content')
 <!-- Single Animated Ticker Banner with Lighthouse Sweep (Home Screen Alone) -->
@@ -146,7 +146,7 @@
                         <div class="flex items-center justify-between pb-1">
                             <div class="flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-primary text-[20px]">eco</span>
-                                <span class="text-xs font-headline font-bold text-primary">EasySell App</span>
+                                <span class="text-xs font-headline font-bold text-primary">Sellorax App</span>
                             </div>
                             <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Chennai Hub</span>
                         </div>
@@ -300,12 +300,12 @@
     </div>
 </section>
 
-<!-- How EasySell Works -->
+<!-- How Sellorax Works -->
 <section class="w-full py-16 bg-surface-container-low" id="how-it-works">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
             <span class="text-primary font-headline text-xs font-bold uppercase tracking-wider">Fast & Transparent</span>
-            <h2 class="font-headline text-3xl sm:text-4xl font-extrabold text-on-surface">How EasySell Works</h2>
+            <h2 class="font-headline text-3xl sm:text-4xl font-extrabold text-on-surface">How Sellorax Works</h2>
             <p class="text-xs sm:text-sm text-slate-text-body">Zero hassle, guaranteed price, and doorstep transfer in 3 effortless steps.</p>
         </div>
 
@@ -517,7 +517,7 @@
                     Where Does Your Old Appliance Go?
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-text-body leading-relaxed">
-                    Unlike informal junkyards that dump hazardous refrigerants into urban drains, EasySell processes all retired appliances with state-of-the-art clean recovery protocols.
+                    Unlike informal junkyards that dump hazardous refrigerants into urban drains, Sellorax processes all retired appliances with state-of-the-art clean recovery protocols.
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     <div class="flex items-start gap-3">
@@ -555,7 +555,7 @@
                 <div class="relative w-full max-w-md h-80 rounded-3xl overflow-hidden shadow-xl bg-surface-container border border-slate-200">
                     <img class="w-full h-full object-cover" data-alt="Clean Tech Recycling" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSeA8iOYD085rA7kZqnSjl8-BdEaaTQolePV9lSWSSlPRbGZBMl-6k7MOsy4jIvjVYRC87IRyoG-ESX7lsbOWwDShlvJ-DNOJkyIKlU4Fd3QbHY0XLrUscyokuZ2d-P0XaSnf4AqKVMqUPtDBFyBxPqmnOedMAPq7D4iZ5mpnS080AVn-l8nhqj2kZt2mj80xTQlpae8SIRo4YRjVrlLLILcSX5Hhhk_iK26vZI4Sj" />
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex flex-col justify-end p-6 text-white">
-                        <span class="font-headline text-lg font-bold">EasySell Clean Circular Tech</span>
+                        <span class="font-headline text-lg font-bold">Sellorax Clean Circular Tech</span>
                         <span class="text-xs text-secondary-container">India’s trusted electronic asset recovery network</span>
                     </div>
                 </div>
@@ -583,7 +583,7 @@
                     <span class="flex text-amber-400 text-xs">★★★★★</span>
                 </div>
                 <h2 class="font-headline text-3xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
-                    What Chennai Is Saying About EasySell
+                    What Chennai Is Saying About Sellorax
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-text-body max-w-xl leading-relaxed">
                     Over 2,840+ verified local ratings across Adyar, Anna Nagar, T. Nagar, Velachery, OMR, and Tambaram.
@@ -620,7 +620,7 @@
                         <span class="text-[11px] text-slate-400 font-medium">Yesterday</span>
                     </div>
                     <p class="text-xs sm:text-sm text-slate-text-body leading-relaxed font-normal">
-                        "Sold my 7-year-old Voltas 1.5 Ton Split AC. The EasySell technician reached Anna Nagar in 40 minutes with a calibrated digital hanging scale. Tested the coil, zero bargaining, and ₹8,400 was instantly credited to my UPI right at the doorstep!"
+                        "Sold my 7-year-old Voltas 1.5 Ton Split AC. The Sellorax technician reached Anna Nagar in 40 minutes with a calibrated digital hanging scale. Tested the coil, zero bargaining, and ₹8,400 was instantly credited to my UPI right at the doorstep!"
                     </p>
                 </div>
                 <div class="flex items-center gap-3 pt-3 border-t border-slate-100/80">
@@ -674,7 +674,7 @@
                         <span class="text-[11px] text-slate-400 font-medium">5 days ago</span>
                     </div>
                     <p class="text-xs sm:text-sm text-slate-text-body leading-relaxed font-normal">
-                        "Responsible recycling was our top criterion. Unlike local kabadiwallas who shatter tubes and vent toxic freon into city gutters, EasySell provided a digitized CPCB Green EPR certificate. Polite technicians and zero fuss."
+                        "Responsible recycling was our top criterion. Unlike local kabadiwallas who shatter tubes and vent toxic freon into city gutters, Sellorax provided a digitized CPCB Green EPR certificate. Polite technicians and zero fuss."
                     </p>
                 </div>
                 <div class="flex items-center gap-3 pt-3 border-t border-slate-100/80">

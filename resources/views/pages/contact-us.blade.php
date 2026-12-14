@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Contact Us - EasySell Chennai Support Desk')
+@section('title', 'Contact Us - Sellorax Chennai Support Desk')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -46,7 +46,7 @@
                     </div>
                     <div>
                         <div class="text-xs font-bold text-on-surface">Official Email</div>
-                        <a href="mailto:support@easysell.in" class="text-sm font-headline font-bold text-primary hover:underline">support@easysell.in</a>
+                        <a href="mailto:support@sellorax.in" class="text-sm font-headline font-bold text-primary hover:underline">support@sellorax.in</a>
                         <div class="text-[11px] text-slate-text-subtle">Typically answered within 2 business hours</div>
                     </div>
                 </div>

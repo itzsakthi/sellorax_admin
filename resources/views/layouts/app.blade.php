@@ -4,14 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#006a34">
-    <title>@yield('title', 'EasySell - Sell Scrap & Buy Certified Refurbished Electronics')</title>
+    <title>@yield('title', 'Sellorax - Sell Scrap & Buy Certified Refurbished Electronics')</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('sellorax_logo.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('sellorax_logo.png') }}">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS with Extended EasySell Palette -->
+    <!-- Tailwind CSS with Extended Sellorax Palette -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script id="tailwind-config">
         tailwind.config = {
@@ -157,7 +162,7 @@
 
                 <!-- Brand Logo (easy_logo in public) -->
                 <a href="{{ route('home') }}" class="flex items-center gap-2 group flex-shrink-0">
-                    <img src="{{ asset('easy_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('easy_logo.jfif') }}';" alt="EasySell Logo" class="h-9 sm:h-11 w-auto max-w-[140px] sm:max-w-[180px] object-contain transition-transform group-hover:scale-[1.02]" />
+                    <img src="{{ asset('sellorax_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('sellorax_logo.jpg') }}';" alt="Sellorax Logo" class="h-9 sm:h-11 w-auto max-w-[160px] sm:max-w-[200px] object-contain transition-transform group-hover:scale-[1.02]" />
                 </a>
 
                 <!-- City / Pincode Selector Pill (Apple style, single line) -->
@@ -206,7 +211,7 @@
                 <!-- Drawer Header -->
                 <div class="p-5 border-b border-slate-100 flex items-center justify-between">
                     <a href="{{ route('home') }}" class="flex items-center gap-2">
-                        <img src="{{ asset('easy_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('easy_logo.jfif') }}';" alt="EasySell Logo" class="h-9 w-auto max-w-[150px] object-contain" />
+                        <img src="{{ asset('sellorax_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('sellorax_logo.jpg') }}';" alt="Sellorax Logo" class="h-9 w-auto max-w-[160px] object-contain" />
                     </a>
                     <button id="closeMobileDrawerBtn" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100">
                         <span class="material-symbols-outlined text-[24px]">close</span>
@@ -269,7 +274,7 @@
                 </button>
                 <div class="text-xs text-slate-text-subtle text-center space-y-1">
                     <p class="font-medium">Direct Hotline: <a href="tel:18001028828" class="text-primary font-bold">1800-102-8828</a></p>
-                    <p>© 2025 EasySell. Chennai Operations.</p>
+                    <p>© 2025 Sellorax. Chennai Operations.</p>
                 </div>
             </div>
         </aside>
@@ -330,7 +335,7 @@
                 <!-- Col 1: Bio -->
                 <div class="space-y-4">
                     <a href="{{ route('home') }}" class="flex items-center gap-2">
-                        <img src="{{ asset('easy_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('easy_logo.jfif') }}';" alt="EasySell Logo" class="h-9 w-auto max-w-[160px] object-contain" />
+                        <img src="{{ asset('sellorax_logo.png') }}" onerror="this.onerror=null;this.src='{{ asset('sellorax_logo.jpg') }}';" alt="Sellorax Logo" class="h-9 w-auto max-w-[180px] object-contain" />
                     </a>
                     <p class="text-xs text-slate-text-body leading-relaxed">
                         India's premier certified electronics trade-in and circular resale platform. Sustainable recycling meets guaranteed doorstep valuations with 100% data destruction and zero landfill waste.
@@ -383,7 +388,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[18px] text-primary">mail</span>
-                            <span>support@easysell.in</span>
+                            <span>support@sellorax.in</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[18px] text-primary">schedule</span>
@@ -395,7 +400,7 @@
 
             <!-- Bottom Sub-Footer -->
             <div class="mt-12 pt-6 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-text-subtle">
-                <p>© 2025 EasySell. All rights reserved. Transforming e-waste management responsibly.</p>
+                <p>© 2025 Sellorax. All rights reserved. Transforming e-waste management responsibly.</p>
                 <div class="flex items-center gap-5">
                     <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-primary">check_circle</span> R2:2013 & ISO 14001 Compliant</span>
                     <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-primary">shield</span> 100% Data Destruction Guaranteed</span>
@@ -540,7 +545,7 @@
                         <span class="material-symbols-outlined text-[18px]">verified_user</span>
                     </div>
                     <div>
-                        <h3 class="font-headline font-bold text-base text-on-surface">Sign In to EasySell</h3>
+                        <h3 class="font-headline font-bold text-base text-on-surface">Sign In to Sellorax</h3>
                         <p class="text-[11px] text-brand-green-deep font-medium">Verify via email OTP to buy or sell</p>
                     </div>
                 </div>
@@ -619,7 +624,7 @@
     <!-- Floating Sticky Assistance Widgets -->
     <div class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2.5">
         <!-- "Need Assistance?" Pill -->
-        <a href="https://wa.me/9118001028828?text=Hello%20EasySell%20Support,%20I%20have%20a%20query%20about%20selling/buying%20electronics%20in%20Chennai." target="_blank" class="bg-brand-green-deep hover:bg-primary text-white font-headline font-semibold text-xs px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 transition-all transform hover:-translate-y-0.5">
+        <a href="https://wa.me/9118001028828?text=Hello%20Sellorax%20Support,%20I%20have%20a%20query%20about%20selling/buying%20electronics%20in%20Chennai." target="_blank" class="bg-brand-green-deep hover:bg-primary text-white font-headline font-semibold text-xs px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 transition-all transform hover:-translate-y-0.5">
             <span>Need Assistance?</span>
             <span class="material-symbols-outlined text-[16px]">help</span>
         </a>
@@ -644,8 +649,8 @@
 
         // Returns: 'NOT_SELECTED', 'ALLOWED', or 'RESTRICTED'
         function checkServiceStatus() {
-            const district = localStorage.getItem('easysell_district');
-            const pincode = localStorage.getItem('easysell_pincode');
+            const district = localStorage.getItem('sellorax_district');
+            const pincode = localStorage.getItem('sellorax_pincode');
             
             if (!district && !pincode) return 'NOT_SELECTED';
             return isChennai(district, pincode) ? 'ALLOWED' : 'RESTRICTED';
@@ -707,8 +712,8 @@
         }
 
         function setDirectLocation(district, pincode) {
-            localStorage.setItem('easysell_district', district);
-            localStorage.setItem('easysell_pincode', pincode || '');
+            localStorage.setItem('sellorax_district', district);
+            localStorage.setItem('sellorax_pincode', pincode || '');
 
             updateLocationUI(district, pincode);
             closeLocationModal();
@@ -864,7 +869,7 @@
 
         function isUserLoggedIn() {
             try {
-                const user = localStorage.getItem('easysell_auth_user');
+                const user = localStorage.getItem('sellorax_auth_user');
                 return Boolean(user && JSON.parse(user)?.email);
             } catch (e) {
                 return false;
@@ -973,7 +978,7 @@
                 return;
             }
 
-            const email = document.getElementById('loginEmail')?.value.trim() || 'user@easysell.in';
+            const email = document.getElementById('loginEmail')?.value.trim() || 'user@sellorax.in';
             const phone = document.getElementById('loginPhone')?.value.trim() || '9840012345';
 
             const authData = {
@@ -982,14 +987,14 @@
                 verifiedAt: new Date().toISOString()
             };
 
-            localStorage.setItem('easysell_auth_user', JSON.stringify(authData));
+            localStorage.setItem('sellorax_auth_user', JSON.stringify(authData));
             updateAuthHeaderUI();
             closeLoginModal();
             hideLoginToast();
         }
 
         function logoutUser() {
-            localStorage.removeItem('easysell_auth_user');
+            localStorage.removeItem('sellorax_auth_user');
             updateAuthHeaderUI();
             alert('You have logged out successfully.');
             window.location.reload();
@@ -1001,7 +1006,7 @@
 
             if (isUserLoggedIn()) {
                 try {
-                    const user = JSON.parse(localStorage.getItem('easysell_auth_user'));
+                    const user = JSON.parse(localStorage.getItem('sellorax_auth_user'));
                     const username = user?.email ? user.email.split('@')[0] : 'Account';
                     headerLabel.textContent = username.charAt(0).toUpperCase() + username.slice(1);
                 } catch (e) {
@@ -1019,8 +1024,8 @@
         document.addEventListener('DOMContentLoaded', () => {
             updateAuthHeaderUI();
 
-            const savedDistrict = localStorage.getItem('easysell_district');
-            const savedPincode = localStorage.getItem('easysell_pincode');
+            const savedDistrict = localStorage.getItem('sellorax_district');
+            const savedPincode = localStorage.getItem('sellorax_pincode');
 
             if (!savedDistrict && !savedPincode) {
                 // First visit: Keep UI as "Select City", prompt location modal

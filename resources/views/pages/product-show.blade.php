@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $product['name'] . ' Scrap Valuation in Chennai - EasySell')
+@section('title', $product['name'] . ' Scrap Valuation in Chennai - Sellorax')
 
 @section('content')
 <!-- Breadcrumbs & Quick Meta Container (No secondary banner here - banner is only on Home screen) -->
@@ -18,7 +18,7 @@
         </nav>
         <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-brand-green-surface text-brand-green-deep text-xs font-semibold">
             <span class="material-symbols-outlined text-[15px] fill-1">verified</span>
-            <span>EasySell Circular Recycling Protocol • ISO 14001 Compliant</span>
+            <span>Sellorax Circular Recycling Protocol • ISO 14001 Compliant</span>
         </div>
     </div>
 </div>

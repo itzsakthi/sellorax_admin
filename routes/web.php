@@ -1,36 +1,77 @@
 <?php
 
+use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminController;
+use App\Http\Middleware\AdminAuthMiddleware;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes - EasySell Admin Portal
+| Web Routes - Sellorax Admin Portal
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', [AdminController::class, 'dashboard'])->name('admin.dashboard');
-Route::get('/dashboard', [AdminController::class, 'dashboard']);
+// Authentication
+Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('admin.login');
+Route::post('/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
+Route::match(['get', 'post'], '/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
 
-// Product Management
-Route::get('/products', [AdminController::class, 'products'])->name('admin.products');
-Route::get('/add-product', [AdminController::class, 'createProduct'])->name('admin.add-product');
-Route::post('/add-product', [AdminController::class, 'storeProduct'])->name('admin.store-product');
-Route::get('/product-details', [AdminController::class, 'productDetails'])->name('admin.product-details');
+// Protected Admin Portal
+Route::middleware([AdminAuthMiddleware::class])->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('admin.dashboard');
+    Route::get('/dashboard', [AdminController::class, 'dashboard']);
 
-// Scrap Requests View
-Route::get('/requests', [AdminController::class, 'requestView'])->name('admin.request-view');
+    // SELL PRODUCTS (5 Pages)
+    Route::get('/categories', [AdminController::class, 'categories'])->name('admin.categories');
+    Route::post('/categories', [AdminController::class, 'storeCategory'])->name('admin.categories.store');
+    Route::post('/categories/{id}/update', [AdminController::class, 'updateCategory'])->name('admin.categories.update');
+    Route::delete('/categories/{id}', [AdminController::class, 'destroyCategory'])->name('admin.categories.destroy');
 
-// 2nd Hand Products
-Route::get('/second-hand', [AdminController::class, 'secondHand'])->name('admin.second-hand');
-Route::post('/second-hand', [AdminController::class, 'storeSecondHand'])->name('admin.store-second-hand');
+    Route::get('/sub-categories', [AdminController::class, 'subCategories'])->name('admin.sub-categories');
+    Route::post('/sub-categories', [AdminController::class, 'storeSubCategory'])->name('admin.sub-categories.store');
+    Route::post('/sub-categories/{id}/update', [AdminController::class, 'updateSubCategory'])->name('admin.sub-categories.update');
+    Route::delete('/sub-categories/{id}', [AdminController::class, 'destroySubCategory'])->name('admin.sub-categories.destroy');
 
-// Active & Inactive User Lists
-Route::get('/active-list', [AdminController::class, 'activeList'])->name('admin.active-list');
-Route::get('/inactive-list', [AdminController::class, 'inactiveList'])->name('admin.inactive-list');
+    Route::get('/attributes', [AdminController::class, 'attributes'])->name('admin.attributes');
+    Route::post('/attributes', [AdminController::class, 'storeAttribute'])->name('admin.attributes.store');
+    Route::post('/attributes/{id}/update', [AdminController::class, 'updateAttribute'])->name('admin.attributes.update');
+    Route::delete('/attributes/{id}', [AdminController::class, 'destroyAttribute'])->name('admin.attributes.destroy');
 
-// Service Requests
-Route::get('/service-requests', [AdminController::class, 'serviceRequests'])->name('admin.service-requests');
+    Route::get('/brands', [AdminController::class, 'brands'])->name('admin.brands');
+    Route::post('/brands', [AdminController::class, 'storeBrand'])->name('admin.brands.store');
+    Route::post('/brands/{id}/update', [AdminController::class, 'updateBrand'])->name('admin.brands.update');
+    Route::delete('/brands/{id}', [AdminController::class, 'destroyBrand'])->name('admin.brands.destroy');
 
-// Logout
-Route::match(['get', 'post'], '/logout', [AdminController::class, 'logout'])->name('admin.logout');
+    Route::get('/products', [AdminController::class, 'products'])->name('admin.products');
+    Route::post('/products', [AdminController::class, 'storeProduct'])->name('admin.products.store');
+    Route::post('/products/{id}/update', [AdminController::class, 'updateProduct'])->name('admin.products.update');
+    Route::delete('/products/{id}', [AdminController::class, 'destroyProduct'])->name('admin.products.destroy');
+
+    // BUY PRODUCTS
+    Route::get('/second-hand', [AdminController::class, 'secondHand'])->name('admin.second-hand');
+    Route::post('/second-hand', [AdminController::class, 'storeSecondHand'])->name('admin.store-second-hand');
+    Route::post('/second-hand/{id}/update', [AdminController::class, 'updateSecondHand'])->name('admin.update-second-hand');
+    Route::delete('/second-hand/{id}', [AdminController::class, 'destroySecondHand'])->name('admin.destroy-second-hand');
+
+    // CLEARANCE STOCK (Under Buy Products)
+    Route::get('/clearance-stock', [AdminController::class, 'clearanceStock'])->name('admin.clearance');
+    Route::post('/clearance-stock', [AdminController::class, 'storeClearanceStock'])->name('admin.clearance.store');
+    Route::post('/clearance-stock/{id}/update', [AdminController::class, 'updateClearanceStock'])->name('admin.clearance.update');
+    Route::delete('/clearance-stock/{id}', [AdminController::class, 'destroyClearanceStock'])->name('admin.clearance.destroy');
+
+    // OPERATIONS
+    Route::get('/orders', [AdminController::class, 'orders'])->name('admin.orders');
+    Route::post('/orders/{id}/status', [AdminController::class, 'updateOrderStatus'])->name('admin.orders.status');
+
+    Route::get('/requests', [AdminController::class, 'requestView'])->name('admin.request-view');
+    Route::post('/requests/{id}/status', [AdminController::class, 'updateScrapStatus'])->name('admin.scrap.status');
+
+    Route::get('/service-requests', [AdminController::class, 'serviceRequests'])->name('admin.service-requests');
+    Route::post('/service-requests/{id}/status', [AdminController::class, 'updateServiceStatus'])->name('admin.service.status');
+    Route::post('/service-requests/{id}/update', [AdminController::class, 'updateServiceRequest'])->name('admin.service.update');
+    Route::delete('/service-requests/{id}', [AdminController::class, 'destroyServiceRequest'])->name('admin.service.destroy');
+
+    // CUSTOMERS
+    Route::get('/active-list', [AdminController::class, 'activeList'])->name('admin.active-list');
+    Route::get('/inactive-list', [AdminController::class, 'inactiveList'])->name('admin.inactive-list');
+});

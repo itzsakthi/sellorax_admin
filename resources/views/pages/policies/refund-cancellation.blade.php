@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Refund & Cancellation Policy - EasySell')
+@section('title', 'Refund & Cancellation Policy - Sellorax')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -21,7 +21,7 @@
         <section class="space-y-2">
             <h2 class="font-headline font-bold text-base text-on-surface">2. 7-Day Refurbished Appliance Replacement</h2>
             <p>
-                If a certified refurbished appliance delivered in Chennai displays any mechanical, electrical, or functional variance within 7 days of delivery, EasySell will replace the appliance or issue a 100% full refund with zero restocking charges.
+                If a certified refurbished appliance delivered in Chennai displays any mechanical, electrical, or functional variance within 7 days of delivery, Sellorax will replace the appliance or issue a 100% full refund with zero restocking charges.
             </p>
         </section>
 

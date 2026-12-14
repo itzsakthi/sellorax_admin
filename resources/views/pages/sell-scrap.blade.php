@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Sell Scrap Electronics in Chennai - EasySell')
+@section('title', 'Sell Scrap Electronics in Chennai - Sellorax')
 
 @section('content')
 <!-- Hero Spotlight & Valuation Entry (No secondary banner here - banner is only on Home screen) -->
@@ -156,7 +156,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div class="text-center max-w-2xl mx-auto space-y-2">
             <span class="text-xs uppercase tracking-wider text-primary font-bold font-headline">100% Transparent Methodology</span>
-            <h2 class="font-headline text-3xl font-extrabold text-on-surface">How EasySell Scrap Valuation Works</h2>
+            <h2 class="font-headline text-3xl font-extrabold text-on-surface">How Sellorax Scrap Valuation Works</h2>
             <p class="text-xs sm:text-sm text-slate-text-body">From your doorstep quote to verified green dismantling.</p>
         </div>
 

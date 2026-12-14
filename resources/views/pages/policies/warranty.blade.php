@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Warranty & Refurbishment Policy - EasySell')
+@section('title', 'Warranty & Refurbishment Policy - Sellorax')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
     <div class="border-b border-slate-100 pb-4">
         <span class="text-xs font-bold font-headline uppercase tracking-wider text-primary">Quality Assurance</span>
         <h1 class="font-headline text-3xl font-extrabold text-on-surface mt-1">Warranty & Refurbishment Policy</h1>
-        <p class="text-xs text-slate-text-subtle">Backed by EasySell 24-Point Diagnostic Standards</p>
+        <p class="text-xs text-slate-text-subtle">Backed by Sellorax 24-Point Diagnostic Standards</p>
     </div>
 
     <div class="space-y-6 text-xs sm:text-sm text-slate-text-body leading-relaxed">
         <section class="space-y-2">
             <h2 class="font-headline font-bold text-base text-on-surface">1. 6 Months Standard Coverage</h2>
             <p>
-                Every refurbished television, inverter air conditioner, refrigerator, and washing machine sold on EasySell carries a comprehensive 6-month warranty backed by our central facility in Chennai.
+                Every refurbished television, inverter air conditioner, refrigerator, and washing machine sold on Sellorax carries a comprehensive 6-month warranty backed by our central facility in Chennai.
             </p>
         </section>
 

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Scrap Recycling & Circular Policy - EasySell')
+@section('title', 'Scrap Recycling & Circular Policy - Sellorax')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">

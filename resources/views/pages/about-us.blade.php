@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'About Us - EasySell | Clean Circular Electronics')
+@section('title', 'About Us - Sellorax | Clean Circular Electronics')
 
 @section('content')
 <!-- Hero Section -->
@@ -14,7 +14,7 @@
             Transforming How India Trades and Recycles Electronics
         </h1>
         <p class="text-sm sm:text-base text-slate-text-body max-w-2xl mx-auto leading-relaxed">
-            EasySell is Chennai's premier electronic asset recovery and trade-in organization. We connect fair doorstep valuations with zero-landfill circular recycling.
+            Sellorax is Chennai's premier electronic asset recovery and trade-in organization. We connect fair doorstep valuations with zero-landfill circular recycling.
         </p>
     </div>
 </section>
@@ -51,7 +51,7 @@
                 Informal scrap collectors often dismantle air conditioners and refrigerators using open-air hammers and acid baths, releasing poisonous freon gases into city air and dumping toxic leaded sludge into municipal waters.
             </p>
             <p class="text-xs sm:text-sm text-slate-text-body leading-relaxed">
-                At EasySell, every single item we collect in Chennai is transported directly to our state-of-the-art ISO 14001, R2:2013 certified facility. Rare earth elements, copper, and precious metals are recovered via clean metallurgy with zero toxic residue.
+                At Sellorax, every single item we collect in Chennai is transported directly to our state-of-the-art ISO 14001, R2:2013 certified facility. Rare earth elements, copper, and precious metals are recovered via clean metallurgy with zero toxic residue.
             </p>
             <div class="flex items-center gap-4 pt-2">
                 <a href="{{ route('sell-scrap') }}" class="px-6 py-3.5 rounded-2xl bg-primary text-white font-headline font-bold text-xs hover:bg-brand-green-deep transition-all shadow-md">

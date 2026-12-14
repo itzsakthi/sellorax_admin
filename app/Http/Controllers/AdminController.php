@@ -2,166 +2,885 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AdminDataService;
+use App\Models\Attribute;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\ClearanceProduct;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\ScrapRequest;
+use App\Models\SecondHandProduct;
+use App\Models\ServiceRequest;
+use App\Models\SubCategory;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
+    /**
+     * Dashboard with Apt Metrics and Real-time Activity
+     */
     public function dashboard()
     {
-        $stats = AdminDataService::getStats();
-        $recentScrap = array_slice(AdminDataService::getScrapRequests(), 0, 5);
-        $recentSecondHand = array_slice(AdminDataService::getSecondHandProducts(), 0, 4);
+        $oneMonthAgo = now()->subDays(30);
 
-        return view('admin.dashboard', compact('stats', 'recentScrap', 'recentSecondHand'));
+        try {
+            $totalUsers = User::count();
+            $activeUsers = User::where('last_active_at', '>=', $oneMonthAgo)->count();
+            $inactiveUsers = User::where(function ($q) use ($oneMonthAgo) {
+                $q->where('last_active_at', '<', $oneMonthAgo)->orWhereNull('last_active_at');
+            })->count();
+
+            $scrapCount = ScrapRequest::count();
+            $serviceCount = ServiceRequest::count();
+            $ordersReceived = Order::count();
+            $ordersCompleted = Order::where('order_status', 'completed')->count();
+
+            // Clearance stock metrics
+            $clearanceCount = ClearanceProduct::count();
+            $clearanceStockTotal = ClearanceProduct::sum('stock');
+
+            // 3 Separate Amount Received Metrics
+            $amountSecondHand = (float) OrderItem::where(function ($q) {
+                $q->where('product_type', 'second_hand')->orWhereNotNull('second_hand_product_id');
+            })->sum(DB::raw('price * quantity'));
+
+            $amountClearance = (float) OrderItem::where(function ($q) {
+                $q->where('product_type', 'clearance')->orWhereNotNull('clearance_product_id');
+            })->sum(DB::raw('price * quantity'));
+
+            $amountService = (float) ServiceRequest::sum('estimated_amount');
+
+            $recentScrap = ScrapRequest::latest()->take(5)->get();
+            $recentService = ServiceRequest::latest()->take(5)->get();
+            $recentOrders = Order::latest()->take(5)->get();
+        } catch (\Throwable $e) {
+            $totalUsers = 0;
+            $activeUsers = 0;
+            $inactiveUsers = 0;
+            $scrapCount = 0;
+            $serviceCount = 0;
+            $ordersReceived = 0;
+            $ordersCompleted = 0;
+            $clearanceCount = 0;
+            $clearanceStockTotal = 0;
+            $amountSecondHand = 0;
+            $amountClearance = 0;
+            $amountService = 0;
+            $recentScrap = collect();
+            $recentService = collect();
+            $recentOrders = collect();
+        }
+
+        $stats = [
+            'total_users' => $totalUsers,
+            'active_users' => $activeUsers,
+            'inactive_users' => $inactiveUsers,
+            'scrap_requests' => $scrapCount,
+            'service_requests' => $serviceCount,
+            'orders_received' => $ordersReceived,
+            'orders_completed' => $ordersCompleted,
+            'clearance_count' => $clearanceCount,
+            'clearance_stock' => $clearanceStockTotal,
+            'amount_second_hand' => $amountSecondHand,
+            'amount_clearance' => $amountClearance,
+            'amount_service' => $amountService,
+        ];
+
+        return view('admin.dashboard', compact('stats', 'recentScrap', 'recentService', 'recentOrders'));
     }
+
+    // ==========================================
+    // SELL PRODUCTS: 1. CATEGORIES
+    // ==========================================
+
+    public function categories()
+    {
+        $categories = Category::with('attribute')->withCount('subCategories', 'products')->latest()->get();
+        $attributes = Attribute::orderBy('name')->get();
+        return view('admin.categories', compact('categories', 'attributes'));
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $attributeCount = Attribute::count();
+        if ($attributeCount === 0) {
+            return redirect()->route('admin.attributes')->with('error', 'Please create at least one Attribute with options before adding a Category.');
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'attribute_id' => 'required|exists:attributes,id',
+            'max_price' => 'required|numeric',
+        ]);
+
+        $imageUrl = $this->handleImageUpload($request, 'picture', 'image_url', 'categories');
+
+        Category::create([
+            'name' => trim($request->name),
+            'attribute_id' => $request->attribute_id,
+            'slug' => Str::slug($request->name) . '-' . rand(100, 999),
+            'image' => $imageUrl,
+            'max_price' => (float) $request->max_price,
+        ]);
+
+        return redirect()->route('admin.categories')->with('success', "Category '{$request->name}' added successfully!");
+    }
+
+    public function updateCategory(Request $request, $id)
+    {
+        $category = Category::findOrFail($id);
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'attribute_id' => 'required|exists:attributes,id',
+            'max_price' => 'required|numeric',
+        ]);
+
+        $data = [
+            'name' => trim($request->name),
+            'attribute_id' => $request->attribute_id,
+            'max_price' => (float) $request->max_price,
+        ];
+
+        if ($request->hasFile('picture') || !empty($request->image_url)) {
+            $data['image'] = $this->handleImageUpload($request, 'picture', 'image_url', 'categories', $category->image);
+        }
+
+        $category->update($data);
+
+        // Auto-sync products under this category
+        Product::where('category_id', $category->id)->update([
+            'attribute_id' => $category->attribute_id,
+        ]);
+
+        return redirect()->route('admin.categories')->with('success', "Category '{$category->name}' updated!");
+    }
+
+    public function destroyCategory($id)
+    {
+        $category = Category::findOrFail($id);
+        $name = $category->name;
+        $category->delete();
+        return redirect()->route('admin.categories')->with('success', "Category '{$name}' deleted.");
+    }
+
+    // ==========================================
+    // SELL PRODUCTS: 2. SUB-CATEGORIES
+    // ==========================================
+
+    public function subCategories()
+    {
+        $subCategories = SubCategory::with(['category.attribute'])->latest()->get();
+        $categories = Category::with('attribute')->orderBy('name')->get();
+        return view('admin.sub-categories', compact('subCategories', 'categories'));
+    }
+
+    public function storeSubCategory(Request $request)
+    {
+        $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'name' => 'required|string|max:191',
+            'price' => 'required|numeric',
+        ]);
+
+        $imageUrl = $this->handleImageUpload($request, 'picture', 'image_url', 'subcategories');
+
+        $sub = SubCategory::create([
+            'category_id' => $request->category_id,
+            'name' => trim($request->name),
+            'slug' => Str::slug($request->name) . '-' . rand(100, 999),
+            'image' => $imageUrl,
+            'price' => (float) $request->price,
+        ]);
+
+        // Automatically create product under this Category with its attribute_id
+        $category = Category::find($request->category_id);
+        Product::create([
+            'category_id' => $sub->category_id,
+            'sub_category_id' => $sub->id,
+            'attribute_id' => $category?->attribute_id,
+            'name' => $sub->name,
+            'slug' => Str::slug($sub->name) . '-' . rand(100, 999),
+            'status' => 'active',
+        ]);
+
+        return redirect()->route('admin.sub-categories')->with('success', "Sub-Category '{$request->name}' added and product catalog synchronized!");
+    }
+
+    public function updateSubCategory(Request $request, $id)
+    {
+        $sub = SubCategory::findOrFail($id);
+        $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'name' => 'required|string|max:191',
+            'price' => 'required|numeric',
+        ]);
+
+        $data = [
+            'category_id' => $request->category_id,
+            'name' => trim($request->name),
+            'price' => (float) $request->price,
+        ];
+
+        if ($request->hasFile('picture') || !empty($request->image_url)) {
+            $data['image'] = $this->handleImageUpload($request, 'picture', 'image_url', 'subcategories', $sub->image);
+        }
+
+        $sub->update($data);
+
+        // Synchronize product
+        $category = Category::find($request->category_id);
+        Product::updateOrCreate(
+            ['sub_category_id' => $sub->id],
+            [
+                'category_id' => $sub->category_id,
+                'attribute_id' => $category?->attribute_id,
+                'name' => $sub->name,
+                'status' => 'active',
+            ]
+        );
+
+        return redirect()->route('admin.sub-categories')->with('success', "Sub-Category '{$sub->name}' updated and product catalog synchronized!");
+    }
+
+    public function destroySubCategory($id)
+    {
+        $sub = SubCategory::findOrFail($id);
+        $name = $sub->name;
+        Product::where('sub_category_id', $sub->id)->delete();
+        $sub->delete();
+        return redirect()->route('admin.sub-categories')->with('success', "Sub-Category '{$name}' deleted.");
+    }
+
+    // ==========================================
+    // SELL PRODUCTS: 3. ATTRIBUTES (Dynamic Options Repeater)
+    // ==========================================
+
+    public function attributes()
+    {
+        $attributes = Attribute::latest()->get();
+        return view('admin.attributes', compact('attributes'));
+    }
+
+    public function storeAttribute(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'options' => 'required|array|min:1',
+        ]);
+
+        $cleanedOptions = array_values(array_filter(array_map('trim', $request->options)));
+
+        Attribute::create([
+            'name' => trim($request->name),
+            'options' => $cleanedOptions,
+        ]);
+
+        return redirect()->route('admin.attributes')->with('success', "Attribute '{$request->name}' created with " . count($cleanedOptions) . " options!");
+    }
+
+    public function updateAttribute(Request $request, $id)
+    {
+        $attr = Attribute::findOrFail($id);
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'options' => 'required|array|min:1',
+        ]);
+
+        $cleanedOptions = array_values(array_filter(array_map('trim', $request->options)));
+
+        $attr->update([
+            'name' => trim($request->name),
+            'options' => $cleanedOptions,
+        ]);
+
+        return redirect()->route('admin.attributes')->with('success', "Attribute '{$attr->name}' updated!");
+    }
+
+    public function destroyAttribute($id)
+    {
+        $attr = Attribute::findOrFail($id);
+        $name = $attr->name;
+        $attr->delete();
+        return redirect()->route('admin.attributes')->with('success', "Attribute '{$name}' deleted.");
+    }
+
+    // ==========================================
+    // SELL PRODUCTS: 4. BRANDS
+    // ==========================================
+
+    public function brands()
+    {
+        $brands = Brand::withCount('products')->latest()->get();
+        return view('admin.brands', compact('brands'));
+    }
+
+    public function storeBrand(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:191|unique:brands,name',
+        ]);
+
+        Brand::create([
+            'name' => trim($request->name),
+            'slug' => Str::slug($request->name),
+        ]);
+
+        return redirect()->route('admin.brands')->with('success', "Brand '{$request->name}' added successfully!");
+    }
+
+    public function updateBrand(Request $request, $id)
+    {
+        $brand = Brand::findOrFail($id);
+        $request->validate([
+            'name' => 'required|string|max:191|unique:brands,name,' . $id,
+        ]);
+
+        $brand->update([
+            'name' => trim($request->name),
+            'slug' => Str::slug($request->name),
+        ]);
+
+        return redirect()->route('admin.brands')->with('success', "Brand '{$brand->name}' updated!");
+    }
+
+    public function destroyBrand($id)
+    {
+        $brand = Brand::findOrFail($id);
+        $name = $brand->name;
+        $brand->delete();
+        return redirect()->route('admin.brands')->with('success', "Brand '{$name}' deleted.");
+    }
+
+    // ==========================================
+    // SELL PRODUCTS: 5. PRODUCTS (Category-wise grouping)
+    // ==========================================
 
     public function products()
     {
-        $products = AdminDataService::getProducts();
-        return view('admin.products', compact('products'));
-    }
+        $categories = Category::with(['subCategories', 'products' => function ($q) {
+            $q->with(['subCategory', 'attribute', 'brand']);
+        }])->get();
 
-    public function createProduct()
-    {
-        return view('admin.add-product');
+        $allCategories = Category::with('subCategories')->orderBy('name')->get();
+        $allSubCategories = SubCategory::with('category')->orderBy('name')->get();
+        $allAttributes = Attribute::orderBy('name')->get();
+        $allBrands = Brand::orderBy('name')->get();
+
+        $totalProductCount = Product::count();
+
+        return view('admin.products', compact(
+            'categories',
+            'allCategories',
+            'allSubCategories',
+            'allAttributes',
+            'allBrands',
+            'totalProductCount'
+        ));
     }
 
     public function storeProduct(Request $request)
     {
-        $name = $request->input('name', 'Custom Appliance');
-        $category = $request->input('category', 'Electronics');
-        $brand = $request->input('brand', 'EasySell OEM');
-        $imageUrl = $request->input('image_url');
+        $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'sub_category_id' => 'required|exists:sub_categories,id',
+            'attribute_id' => 'required|exists:attributes,id',
+            'brand_id' => 'required|exists:brands,id',
+        ]);
 
-        // Handle file upload or image URL
-        if ($request->hasFile('picture')) {
-            $file = $request->file('picture');
-            $fileName = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/products'), $fileName);
-            $imageUrl = asset('uploads/products/' . $fileName);
-        }
+        $sub = SubCategory::findOrFail($request->sub_category_id);
+        $brand = Brand::findOrFail($request->brand_id);
 
-        if (empty($imageUrl)) {
-            $imageUrl = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCQz2_7z7Uv1rE5y6mIe35F7kQ2jD1k4E3wN1P9Q6qZg1i6aN6qF2pP1o8sL8R2hT6jU7y9zM4tP5aW';
-        }
+        $name = $brand->name . ' ' . $sub->name;
 
-        // Dynamic sizes and prices array
-        $sizesInput = $request->input('sizes', []);
-        $pricesInput = $request->input('prices', []);
-        $scrapPricesInput = $request->input('scrap_prices', []);
-
-        $sizes = [];
-        if (is_array($sizesInput)) {
-            foreach ($sizesInput as $index => $sizeVal) {
-                if (!empty(trim($sizeVal))) {
-                    $sizes[] = [
-                        'size' => trim($sizeVal),
-                        'price' => (int) ($pricesInput[$index] ?? 12000),
-                        'scrap_price' => (int) ($scrapPricesInput[$index] ?? 2500),
-                    ];
-                }
-            }
-        }
-
-        if (empty($sizes)) {
-            $sizes = [
-                ['size' => 'Standard Unit', 'price' => 15000, 'scrap_price' => 3000]
-            ];
-        }
-
-        $newProduct = [
+        Product::create([
+            'category_id' => $request->category_id,
+            'sub_category_id' => $request->sub_category_id,
+            'attribute_id' => $request->attribute_id,
+            'brand_id' => $request->brand_id,
             'name' => $name,
-            'category' => $category,
-            'brand' => $brand,
-            'image' => $imageUrl,
-            'status' => 'In Stock',
-            'sizes' => $sizes,
-        ];
+            'slug' => Str::slug($name) . '-' . rand(100, 999),
+            'status' => 'active',
+        ]);
 
-        AdminDataService::addProduct($newProduct);
-
-        return redirect()->route('admin.products')->with('success', "Product '{$name}' created with " . count($sizes) . " size variants successfully!");
+        return redirect()->route('admin.products')->with('success', "Product '{$name}' added to catalog under {$sub->category?->name}!");
     }
 
-    public function productDetails()
+    public function updateProduct(Request $request, $id)
     {
-        $products = AdminDataService::getProducts();
-        return view('admin.product-details', compact('products'));
+        $prod = Product::findOrFail($id);
+        $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'sub_category_id' => 'required|exists:sub_categories,id',
+            'attribute_id' => 'required|exists:attributes,id',
+            'brand_id' => 'required|exists:brands,id',
+        ]);
+
+        $sub = SubCategory::findOrFail($request->sub_category_id);
+        $brand = Brand::findOrFail($request->brand_id);
+        $name = $brand->name . ' ' . $sub->name;
+
+        $prod->update([
+            'category_id' => $request->category_id,
+            'sub_category_id' => $request->sub_category_id,
+            'attribute_id' => $request->attribute_id,
+            'brand_id' => $request->brand_id,
+            'name' => $name,
+        ]);
+
+        return redirect()->route('admin.products')->with('success', "Product updated successfully!");
     }
 
-    public function requestView()
+    public function destroyProduct($id)
     {
-        $requests = AdminDataService::getScrapRequests();
-        return view('admin.request-view', compact('requests'));
+        $prod = Product::findOrFail($id);
+        $name = $prod->name;
+        $prod->delete();
+        return redirect()->route('admin.products')->with('success', "Product '{$name}' deleted.");
     }
+
+    // ==========================================
+    // BUY PRODUCTS: 2ND HAND PRODUCTS
+    // ==========================================
 
     public function secondHand()
     {
-        $products = AdminDataService::getSecondHandProducts();
+        $products = SecondHandProduct::latest()->get();
         return view('admin.second-hand', compact('products'));
     }
-
+ 
     public function storeSecondHand(Request $request)
     {
-        $title = $request->input('title', 'Refurbished Appliance');
-        $brand = $request->input('brand', 'EasySell Certified');
-        $size = $request->input('size', 'Standard');
-        $condition = $request->input('condition', 'Grade A (Certified)');
-        $price = (int) $request->input('price', 14900);
-        $originalPrice = (int) $request->input('original_price', 28000);
-        $stock = (int) $request->input('stock', 5);
-        $warranty = $request->input('warranty', '6 Months Standard');
-        $imageUrl = $request->input('image_url');
+        $request->validate([
+            'category' => 'required|string|max:100',
+            'title' => 'required|string|max:255',
+            'brand' => 'required|string|max:100',
+            'size' => 'required|string|max:100',
+            'price' => 'required|numeric|min:0',
+            'picture' => 'nullable|image|max:5120',
+            'image_files' => 'nullable|array|max:5',
+            'image_files.*' => 'image|max:5120',
+        ]);
 
-        if ($request->hasFile('picture')) {
-            $file = $request->file('picture');
-            $fileName = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/secondhand'), $fileName);
-            $imageUrl = asset('uploads/secondhand/' . $fileName);
+        $images = $this->handleMultiImageUpload(
+            $request,
+            'image_files',
+            'picture',
+            'image_url',
+            'secondhand',
+            [],
+            'https://placehold.co/600x500?text=Refurbished+Appliance'
+        );
+
+        SecondHandProduct::create([
+            'category' => trim($request->category),
+            'title' => trim($request->title),
+            'brand' => trim($request->brand),
+            'size' => trim($request->size),
+            'price' => (float) $request->price,
+            'stock' => (int) ($request->stock ?: 5),
+            'warranty' => $request->warranty ?: '6 Months Standard',
+            'image' => $images[0],
+            'images' => $images,
+            'status' => 'active',
+        ]);
+
+        if ($request->expectsJson()) {
+            session()->flash('success', "2nd Hand Product '{$request->title}' added successfully!");
+            return response()->json(['success' => true, 'message' => "2nd Hand Product '{$request->title}' added successfully!"]);
         }
 
-        if (empty($imageUrl)) {
-            $imageUrl = 'https://lh3.googleusercontent.com/aida-public/AB6AXuB26zXU1d77cKqG1tq7WvJ8k3M6Lq7oZp_Zk1p9p7eQ8rV4fN3mB9xX1d6pQ5r7sT8uW2y4zA9bC6dE';
-        }
-
-        $item = [
-            'title' => $title,
-            'brand' => $brand,
-            'size' => $size,
-            'condition' => $condition,
-            'price' => $price,
-            'original_price' => $originalPrice,
-            'image' => $imageUrl,
-            'stock' => $stock,
-            'warranty' => $warranty,
-        ];
-
-        AdminDataService::addSecondHandProduct($item);
-
-        return redirect()->route('admin.second-hand')->with('success', "2nd Hand Product '{$title}' added to catalog successfully!");
+        return redirect()->route('admin.second-hand')->with('success', "2nd Hand Product '{$request->title}' added successfully!");
     }
+
+    public function updateSecondHand(Request $request, $id)
+    {
+        $prod = SecondHandProduct::findOrFail($id);
+        $request->validate([
+            'category' => 'required|string|max:100',
+            'title' => 'required|string|max:255',
+            'brand' => 'required|string|max:100',
+            'size' => 'required|string|max:100',
+            'price' => 'required|numeric|min:0',
+            'picture' => 'nullable|image|max:5120',
+            'image_files' => 'nullable|array|max:5',
+            'image_files.*' => 'image|max:5120',
+        ]);
+
+        $existing = $request->has('keep_images_submitted')
+            ? array_values(array_filter((array) $request->input('keep_images', [])))
+            : (is_array($prod->images) && !empty($prod->images) ? $prod->images : ($prod->image ? [$prod->image] : []));
+
+        $images = $this->handleMultiImageUpload(
+            $request,
+            'image_files',
+            'picture',
+            'image_url',
+            'secondhand',
+            $existing,
+            $prod->image ?: 'https://placehold.co/600x500?text=Refurbished+Appliance'
+        );
+
+        $prod->update([
+            'category' => trim($request->category),
+            'title' => trim($request->title),
+            'brand' => trim($request->brand),
+            'size' => trim($request->size),
+            'price' => (float) $request->price,
+            'stock' => (int) ($request->stock ?: 5),
+            'warranty' => $request->warranty ?: '6 Months Standard',
+            'image' => $images[0],
+            'images' => $images,
+        ]);
+
+        if ($request->expectsJson()) {
+            session()->flash('success', "2nd Hand Product '{$prod->title}' updated!");
+            return response()->json(['success' => true, 'message' => "2nd Hand Product '{$prod->title}' updated!"]);
+        }
+
+        return redirect()->route('admin.second-hand')->with('success', "2nd Hand Product '{$prod->title}' updated!");
+    }
+
+    public function destroySecondHand($id)
+    {
+        $prod = SecondHandProduct::findOrFail($id);
+        $title = $prod->title;
+        $prod->delete();
+        return redirect()->route('admin.second-hand')->with('success', "2nd Hand Product '{$title}' removed.");
+    }
+
+    // ==========================================
+    // OPERATIONS: ORDERS (2nd Hand Purchases)
+    // ==========================================
+
+    public function orders()
+    {
+        $orders = Order::with('items')->latest()->get();
+        return view('admin.orders', compact('orders'));
+    }
+
+    public function updateOrderStatus(Request $request, $id)
+    {
+        $order = Order::findOrFail($id);
+        $request->validate([
+            'order_status' => 'required|in:pending,completed,rejected',
+        ]);
+
+        $order->update([
+            'order_status' => $request->order_status,
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'status' => $order->order_status]);
+        }
+
+        return redirect()->route('admin.orders')->with('success', "Order #{$order->order_number} status updated to " . ucfirst($order->order_status));
+    }
+
+    // ==========================================
+    // OPERATIONS: SCRAP REQUESTS
+    // ==========================================
+
+    public function requestView()
+    {
+        $requests = ScrapRequest::latest()->get();
+        return view('admin.request-view', compact('requests'));
+    }
+
+    public function updateScrapStatus(Request $request, $id)
+    {
+        $scrap = ScrapRequest::findOrFail($id);
+        $scrap->update([
+            'status' => $request->input('status', 'Inspection Scheduled'),
+        ]);
+
+        return redirect()->route('admin.request-view')->with('success', "Scrap request updated successfully!");
+    }
+
+    // ==========================================
+    // OPERATIONS: SERVICE REQUESTS
+    // ==========================================
+
+    public function serviceRequests()
+    {
+        $requests = ServiceRequest::latest()->get();
+        return view('admin.service-requests', compact('requests'));
+    }
+
+    public function updateServiceStatus(Request $request, $id)
+    {
+        $service = ServiceRequest::findOrFail($id);
+        $service->update([
+            'status' => $request->input('status', 'Completed & Verified'),
+            'technician' => $request->input('technician', $service->technician),
+        ]);
+
+        return redirect()->route('admin.service-requests')->with('success', "Service booking status updated!");
+    }
+
+    public function updateServiceRequest(Request $request, $id)
+    {
+        $service = ServiceRequest::findOrFail($id);
+        $service->update([
+            'customer_name' => $request->input('customer_name', $service->customer_name),
+            'mobile' => $request->input('mobile', $service->mobile),
+            'appliance' => $request->input('appliance', $service->appliance),
+            'issue' => $request->input('issue', $service->issue),
+            'slot' => $request->input('slot', $service->slot),
+            'estimated_amount' => $request->input('estimated_amount', $service->estimated_amount),
+            'technician' => $request->input('technician', $service->technician),
+            'status' => $request->input('status', $service->status),
+        ]);
+
+        return redirect()->route('admin.service-requests')->with('success', "Service request updated successfully!");
+    }
+
+    public function destroyServiceRequest($id)
+    {
+        $service = ServiceRequest::findOrFail($id);
+        $service->delete();
+
+        return redirect()->route('admin.service-requests')->with('success', "Service request deleted successfully!");
+    }
+
+    // ==========================================
+    // BUY PRODUCTS: CLEARANCE STOCK
+    // ==========================================
+
+    public function clearanceStock()
+    {
+        $products = ClearanceProduct::latest()->get();
+        $categories = Category::orderBy('name')->get();
+        $brands = Brand::orderBy('name')->get();
+        return view('admin.clearance', compact('products', 'categories', 'brands'));
+    }
+
+    public function storeClearanceStock(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string|max:191',
+            'brand' => 'nullable|string|max:191',
+            'size' => 'nullable|string|max:191',
+            'price' => 'required|numeric|min:0',
+            'original_price' => 'nullable|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'warranty' => 'nullable|string|max:191',
+            'image_file' => 'nullable|image|max:5120',
+            'image_files' => 'nullable|array|max:5',
+            'image_files.*' => 'image|max:5120',
+            'image_url' => 'nullable|string',
+        ]);
+
+        if ($request->filled('original_price') && (float) $request->price >= (float) $request->original_price) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'price' => ['Clearance price must be less than MRP / Market Price.'],
+            ]);
+        }
+
+        $images = $this->handleMultiImageUpload(
+            $request,
+            'image_files',
+            'image_file',
+            'image_url',
+            'clearance',
+            [],
+            'https://placehold.co/400x300?text=Clearance+Stock'
+        );
+
+        ClearanceProduct::create([
+            'title' => trim($request->title),
+            'category' => trim($request->category),
+            'brand' => $request->filled('brand') ? trim($request->brand) : 'OEM',
+            'size' => $request->filled('size') ? trim($request->size) : 'Standard',
+            'price' => (float) $request->price,
+            'original_price' => $request->filled('original_price') ? (float) $request->original_price : ((float) $request->price * 1.35),
+            'stock' => (int) $request->stock,
+            'warranty' => $request->filled('warranty') ? trim($request->warranty) : '1 Year Brand Warranty',
+            'image' => $images[0],
+            'images' => $images,
+            'status' => 'active',
+        ]);
+
+        if ($request->expectsJson()) {
+            session()->flash('success', 'Clearance product added successfully!');
+            return response()->json(['success' => true, 'message' => 'Clearance product added successfully!']);
+        }
+
+        return redirect()->route('admin.clearance')->with('success', "Clearance product added successfully!");
+    }
+
+    public function updateClearanceStock(Request $request, $id)
+    {
+        $product = ClearanceProduct::findOrFail($id);
+
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string|max:191',
+            'price' => 'required|numeric|min:0',
+            'original_price' => 'nullable|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'image_file' => 'nullable|image|max:5120',
+            'image_files' => 'nullable|array|max:5',
+            'image_files.*' => 'image|max:5120',
+            'image_url' => 'nullable|string',
+        ]);
+
+        $effectiveMrp = $request->filled('original_price') ? (float) $request->original_price : (float) $product->original_price;
+        if ($effectiveMrp > 0 && (float) $request->price >= $effectiveMrp) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'price' => ['Clearance price must be less than MRP / Market Price.'],
+            ]);
+        }
+
+        $existing = $request->has('keep_images_submitted')
+            ? array_values(array_filter((array) $request->input('keep_images', [])))
+            : (is_array($product->images) && !empty($product->images) ? $product->images : ($product->image ? [$product->image] : []));
+
+        $images = $this->handleMultiImageUpload(
+            $request,
+            'image_files',
+            'image_file',
+            'image_url',
+            'clearance',
+            $existing,
+            $product->image ?: 'https://placehold.co/400x300?text=Clearance+Stock'
+        );
+
+        $product->update([
+            'title' => trim($request->title),
+            'category' => trim($request->category),
+            'brand' => $request->filled('brand') ? trim($request->brand) : $product->brand,
+            'size' => $request->filled('size') ? trim($request->size) : $product->size,
+            'price' => (float) $request->price,
+            'original_price' => $request->filled('original_price') ? (float) $request->original_price : $product->original_price,
+            'stock' => (int) $request->stock,
+            'warranty' => $request->filled('warranty') ? trim($request->warranty) : $product->warranty,
+            'image' => $images[0],
+            'images' => $images,
+            'status' => $request->input('status', $product->status),
+        ]);
+
+        if ($request->expectsJson()) {
+            session()->flash('success', 'Clearance product updated successfully!');
+            return response()->json(['success' => true, 'message' => 'Clearance product updated successfully!']);
+        }
+
+        return redirect()->route('admin.clearance')->with('success', "Clearance product updated successfully!");
+    }
+
+    public function destroyClearanceStock($id)
+    {
+        $product = ClearanceProduct::findOrFail($id);
+        $product->delete();
+
+        return redirect()->route('admin.clearance')->with('success', "Clearance product deleted successfully!");
+    }
+
+    // ==========================================
+    // CUSTOMERS: ACTIVE & INACTIVE LISTS
+    // ==========================================
 
     public function activeList()
     {
-        $activeUsers = AdminDataService::getActiveUsers();
+        $oneMonthAgo = now()->subDays(30);
+        $activeUsers = User::where('last_active_at', '>=', $oneMonthAgo)->latest('last_active_at')->get();
         return view('admin.active-list', compact('activeUsers'));
     }
 
     public function inactiveList()
     {
-        $inactiveUsers = AdminDataService::getInactiveUsers();
+        $oneMonthAgo = now()->subDays(30);
+        $inactiveUsers = User::where(function ($q) use ($oneMonthAgo) {
+            $q->where('last_active_at', '<', $oneMonthAgo)->orWhereNull('last_active_at');
+        })->latest('created_at')->get();
+
         return view('admin.inactive-list', compact('inactiveUsers'));
     }
 
-    public function serviceRequests()
+    // ==========================================
+    // HELPER: IMAGE UPLOAD
+    // ==========================================
+
+    private function handleImageUpload(Request $request, string $fileKey, string $urlKey, string $folder, ?string $default = null): string
     {
-        $requests = AdminDataService::getServiceRequests();
-        return view('admin.service-requests', compact('requests'));
+        if ($request->hasFile($fileKey)) {
+            $file = $request->file($fileKey);
+            $fileName = time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $path = public_path("uploads/{$folder}");
+            if (!file_exists($path)) {
+                mkdir($path, 0777, true);
+            }
+            $file->move($path, $fileName);
+            return asset("uploads/{$folder}/{$fileName}");
+        }
+
+        if (!empty($request->input($urlKey))) {
+            return trim($request->input($urlKey));
+        }
+
+        return $default ?: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCQz2_7z7Uv1rE5y6mIe35F7kQ2jD1k4E3wN1P9Q6qZg1i6aN6qF2pP1o8sL8R2hT6jU7y9zM4tP5aW';
     }
 
-    public function logout()
-    {
-        return redirect()->route('admin.dashboard')->with('info', 'Logged out of Admin Portal.');
+    /**
+     * Save up to 5 images (uploaded files + optional URLs + kept existing images).
+     */
+    private function handleMultiImageUpload(
+        Request $request,
+        string $filesKey,
+        string $singleFileKey,
+        string $urlKey,
+        string $folder,
+        array $existingImages = [],
+        ?string $default = null
+    ): array {
+        $images = array_values(array_filter($existingImages));
+        $destPath = public_path("uploads/{$folder}");
+
+        $saveFile = function ($file) use ($destPath, $folder) {
+            if (!file_exists($destPath)) {
+                mkdir($destPath, 0777, true);
+            }
+            $fileName = time() . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $file->move($destPath, $fileName);
+            return asset("uploads/{$folder}/{$fileName}");
+        };
+
+        if ($request->hasFile($filesKey)) {
+            foreach ((array) $request->file($filesKey) as $file) {
+                if ($file && $file->isValid() && count($images) < 5) {
+                    $images[] = $saveFile($file);
+                }
+            }
+        }
+
+        if ($request->hasFile($singleFileKey) && count($images) < 5) {
+            $single = $request->file($singleFileKey);
+            if ($single && $single->isValid()) {
+                $images[] = $saveFile($single);
+            }
+        }
+
+        $rawUrlInput = $request->input($urlKey);
+        if (!empty($rawUrlInput)) {
+            $urls = is_array($rawUrlInput)
+                ? $rawUrlInput
+                : preg_split('/[\r\n,]+/', (string) $rawUrlInput);
+            foreach ($urls as $u) {
+                $u = trim((string) $u);
+                if ($u !== '' && filter_var($u, FILTER_VALIDATE_URL) && !in_array($u, $images, true) && count($images) < 5) {
+                    $images[] = $u;
+                }
+            }
+        }
+
+        if (empty($images)) {
+            $images[] = $default ?: 'https://placehold.co/600x500?text=Sellorax+Appliance';
+        }
+
+        return array_slice($images, 0, 5);
     }
 }

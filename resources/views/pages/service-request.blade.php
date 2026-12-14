@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Book Appliance Service & Repair in Chennai - EasySell')
+@section('title', 'Book Appliance Service & Repair in Chennai - Sellorax')
 
 @section('content')
 
@@ -11,7 +11,7 @@
         <div class="space-y-2">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-green-surface text-primary text-xs font-bold font-headline uppercase tracking-wider">
                 <span class="material-symbols-outlined text-[15px] fill-1">build_circle</span>
-                <span>EasySell Certified Service</span>
+                <span>Sellorax Certified Service</span>
             </div>
             <h1 class="font-headline text-3xl sm:text-4xl font-extrabold text-on-surface">Book an Appliance Service or Repair</h1>
             <p class="text-xs sm:text-sm text-slate-text-subtle max-w-2xl leading-relaxed">
@@ -45,7 +45,7 @@
                         <span class="w-7 h-7 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">1</span>
                         <h2 class="font-headline font-bold text-base sm:text-lg text-on-surface">Choose Your Appliance</h2>
                     </div>
-                    <span class="text-xs text-slate-text-subtle font-medium">Saved EasySell purchases</span>
+                    <span class="text-xs text-slate-text-subtle font-medium">Saved Sellorax purchases</span>
                 </div>
                 <p class="text-xs text-slate-text-body">
                     Choose from the below list of products you purchased to service in Chennai, or register a custom unit.

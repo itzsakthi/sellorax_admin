@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buy Certified Refurbished Appliances in Chennai - EasySell')
+@section('title', 'Buy Certified Refurbished Appliances in Chennai - Sellorax')
 
 @section('content')
 <!-- Header Banner & Category Bar (No secondary banner here as requested - banner is only on Home screen) -->
@@ -94,7 +94,7 @@
             </div>
             <div>
                 <span class="text-xs font-headline font-bold text-on-surface block">7-Day Replacement Guarantee</span>
-                <span class="text-[11px] text-slate-text-body">6 months warranty backed by EasySell</span>
+                <span class="text-[11px] text-slate-text-body">6 months warranty backed by Sellorax</span>
             </div>
         </div>
     </div>

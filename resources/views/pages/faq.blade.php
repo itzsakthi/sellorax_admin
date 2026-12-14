@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Frequently Asked Questions (FAQ) - EasySell')
+@section('title', 'Frequently Asked Questions (FAQ) - Sellorax')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -30,7 +30,7 @@
             
             <details class="group bg-surface-container-lowest p-5 rounded-2xl border border-slate-100 shadow-xs cursor-pointer" open>
                 <summary class="font-headline font-bold text-sm text-on-surface flex items-center justify-between list-none">
-                    <span>How does EasySell calculate the exact scrap value for appliances?</span>
+                    <span>How does Sellorax calculate the exact scrap value for appliances?</span>
                     <span class="material-symbols-outlined text-primary group-open:rotate-180 transition-transform">expand_more</span>
                 </summary>
                 <p class="text-xs text-slate-text-body mt-3 leading-relaxed">

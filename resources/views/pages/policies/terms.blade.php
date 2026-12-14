@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Terms of Service - EasySell')
+@section('title', 'Terms of Service - Sellorax')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -14,7 +14,7 @@
         <section class="space-y-2">
             <h2 class="font-headline font-bold text-base text-on-surface">1. Introduction & Acceptance</h2>
             <p>
-                Welcome to EasySell. By accessing our website, booking doorstep scrap valuations, or purchasing certified refurbished appliances, you agree to comply with and be bound by the following terms.
+                Welcome to Sellorax. By accessing our website, booking doorstep scrap valuations, or purchasing certified refurbished appliances, you agree to comply with and be bound by the following terms.
             </p>
         </section>
 
@@ -28,14 +28,14 @@
         <section class="space-y-2">
             <h2 class="font-headline font-bold text-base text-on-surface">3. Scrap Valuation, Accuracy & Doorstep Handover</h2>
             <p>
-                Online quotes generated via our automated calculator are based on the parameters (tonnage, brand, operational status, coil type) entered by the user. Our verified field technician will verify these attributes on-site using calibrated hanging scales. If the device conforms to the entered specifications, EasySell guarantees 100% price honor with zero doorstep renegotiations.
+                Online quotes generated via our automated calculator are based on the parameters (tonnage, brand, operational status, coil type) entered by the user. Our verified field technician will verify these attributes on-site using calibrated hanging scales. If the device conforms to the entered specifications, Sellorax guarantees 100% price honor with zero doorstep renegotiations.
             </p>
         </section>
 
         <section class="space-y-2">
             <h2 class="font-headline font-bold text-base text-on-surface">4. Title & Transfer of Ownership</h2>
             <p>
-                Upon mutual acceptance of the valuation and disbursement of the payment via UPI or IMPS, ownership of the appliance immediately passes to EasySell for circular e-waste recycling or authorized refurbishment under Central Pollution Control Board (CPCB) rules.
+                Upon mutual acceptance of the valuation and disbursement of the payment via UPI or IMPS, ownership of the appliance immediately passes to Sellorax for circular e-waste recycling or authorized refurbishment under Central Pollution Control Board (CPCB) rules.
             </p>
         </section>
     </div>
