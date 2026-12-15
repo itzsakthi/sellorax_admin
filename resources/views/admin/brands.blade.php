@@ -18,8 +18,17 @@
         </button>
     </div>
 
+    <!-- Search & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.brands'),
+        'placeholder' => 'Search brand name...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+    ])
+
     <!-- Brands Grid -->
-    @if(count($brands) > 0)
+    @if($brands->count() > 0)
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         @foreach($brands as $brand)
         <div class="bg-white rounded-2xl border border-apple-border shadow-xs p-4 flex items-center justify-between hover:shadow-md transition-shadow">
@@ -48,15 +57,16 @@
         </div>
         @endforeach
     </div>
+    @include('admin.partials.pagination', ['paginator' => $brands, 'label' => 'brands'])
     @else
     <div class="bg-white rounded-2xl border border-apple-border p-12 text-center shadow-xs space-y-3">
         <div class="w-14 h-14 rounded-2xl bg-blue-50 text-apple-blue flex items-center justify-center mx-auto">
             <span class="material-symbols-outlined text-[28px]">branding_watermark</span>
         </div>
         <div class="space-y-1">
-            <h3 class="font-headline font-bold text-base text-apple-text">No Brands Added Yet</h3>
+            <h3 class="font-headline font-bold text-base text-apple-text">{{ $search !== '' ? 'No Matching Brands Found' : 'No Brands Added Yet' }}</h3>
             <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                Add brands like Sony, LG, Samsung, or Voltas to assign to products.
+                {{ $search !== '' ? 'Try a different search keyword or reset filters.' : 'Add brands like Sony, LG, Samsung, or Voltas to assign to products.' }}
             </p>
         </div>
         <button onclick="openBrandModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-apple-blue hover:bg-blue-600 text-white font-headline font-bold text-xs transition-colors">

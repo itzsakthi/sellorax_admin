@@ -15,13 +15,22 @@
             </p>
         </div>
         <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold font-headline">
-            {{ count($inactiveUsers) }} Inactive Accounts
+            {{ $inactiveUsers->total() }} Inactive Accounts
         </div>
     </div>
 
+    <!-- Search & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.inactive-list'),
+        'placeholder' => 'Search name, phone, email, locality...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+    ])
+
     <!-- Inactive Users Table -->
     <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden">
-        @if(count($inactiveUsers) > 0)
+        @if($inactiveUsers->count() > 0)
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
@@ -72,14 +81,16 @@
                 <span class="material-symbols-outlined text-[28px]">person_off</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Inactive Users</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ $search !== '' ? 'No Matching Inactive Users Found' : 'No Inactive Users' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    All registered accounts are currently active within the 30-day window.
+                    {{ $search !== '' ? 'Try a different search keyword or reset filters.' : 'All registered accounts are currently active within the 30-day window.' }}
                 </p>
             </div>
         </div>
         @endif
     </div>
+
+    @include('admin.partials.pagination', ['paginator' => $inactiveUsers, 'label' => 'inactive users'])
 
 </div>
 @endsection

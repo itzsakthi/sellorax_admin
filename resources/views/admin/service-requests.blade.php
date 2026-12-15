@@ -16,19 +16,39 @@
             <p class="text-xs text-apple-subtle mt-0.5">Manage customer repair requests, technician dispatches, issue pricing, and status updates.</p>
         </div>
         <div class="text-xs text-apple-subtle font-semibold font-headline">
-            Total Bookings: <span class="text-apple-text font-bold">{{ count($requests) }}</span>
+            Total Bookings: <span class="text-apple-text font-bold">{{ $requests->total() }}</span>
         </div>
     </div>
 
+    <!-- Search, Status Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.service-requests'),
+        'placeholder' => 'Search booking ID, customer, mobile, appliance, issue, technician...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'status',
+        'filterLabel' => 'Status',
+        'filterValue' => $selectedStatus,
+        'filterAllLabel' => 'All Statuses',
+        'filterOptions' => [
+            'Scheduled' => 'Scheduled',
+            'In Progress' => 'In Progress',
+            'Completed & Verified' => 'Completed & Verified',
+            'Cancelled' => 'Cancelled',
+        ],
+    ])
+
     <!-- Service Requests Table -->
     <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden">
-        @if(count($requests) > 0)
+        @if($requests->count() > 0)
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-apple-border text-apple-subtle font-headline font-bold uppercase text-[10px] tracking-wider">
                         <th class="py-3 px-5">Booking ID</th>
                         <th class="py-3 px-5">Customer & Mobile</th>
+                        <th class="py-3 px-5">Address & Location</th>
                         <th class="py-3 px-5">Appliance</th>
                         <th class="py-3 px-5">Reported Issue</th>
                         <th class="py-3 px-5">Chennai Slot</th>
@@ -60,6 +80,17 @@
                         <td class="py-3.5 px-5 font-bold text-apple-text font-headline">
                             <div>{{ $cName }}</div>
                             <span class="font-mono text-[11px] text-apple-subtle font-normal">{{ $mobile }}</span>
+                        </td>
+
+                        <td class="py-3.5 px-5">
+                            @include('admin.partials.location-actions', [
+                                'address' => $srv->address ?? null,
+                                'locality' => $srv->locality ?? null,
+                                'pincode' => $srv->pincode ?? null,
+                                'latitude' => $srv->latitude ?? null,
+                                'longitude' => $srv->longitude ?? null,
+                                'mapLink' => $srv->map_link ?? null,
+                            ])
                         </td>
 
                         <td class="py-3.5 px-5 font-semibold text-slate-800">
@@ -117,14 +148,16 @@
                 <span class="material-symbols-outlined text-[28px]">build</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Service Requests</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedStatus !== '') ? 'No Matching Service Requests' : 'No Service Requests' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    When customers book appliance repairs or servicing in Chennai, they will show up here.
+                    {{ ($search !== '' || $selectedStatus !== '') ? 'Try clearing the status filter or search query.' : 'When customers book appliance repairs or servicing in Chennai, they will show up here.' }}
                 </p>
             </div>
         </div>
         @endif
     </div>
+
+    @include('admin.partials.pagination', ['paginator' => $requests, 'label' => 'service bookings'])
 
 </div>
 
@@ -162,6 +195,11 @@
             <div class="space-y-1">
                 <label class="block font-bold text-slate-700">Reported Issue *</label>
                 <textarea id="srv_issue" name="issue" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none"></textarea>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block font-bold text-slate-700">Service Address</label>
+                <textarea id="srv_address" name="address" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none"></textarea>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -213,6 +251,7 @@
         document.getElementById('srv_mobile').value = item.mobile || '';
         document.getElementById('srv_appliance').value = item.appliance || '';
         document.getElementById('srv_issue').value = item.issue || '';
+        document.getElementById('srv_address').value = item.address || '';
         document.getElementById('srv_slot').value = item.slot || '';
         const priceEl = document.getElementById('srv_estimated_amount');
         const lockHint = document.getElementById('srv_price_locked_hint');

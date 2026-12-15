@@ -14,14 +14,28 @@
         </div>
         <div class="flex items-center gap-2">
             <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold font-headline">
-                {{ count($orders) }} Total Orders
+                {{ $orders->total() }} Total Orders
             </span>
         </div>
     </div>
 
+    <!-- Search, Status Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.orders'),
+        'placeholder' => 'Search order #, customer, phone, email, product, locality...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'status',
+        'filterLabel' => 'Status',
+        'filterValue' => $selectedStatus,
+        'filterAllLabel' => 'All Statuses',
+        'filterOptions' => ['pending' => 'Pending', 'completed' => 'Completed', 'rejected' => 'Rejected'],
+    ])
+
     <!-- Orders Table -->
     <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden">
-        @if(count($orders) > 0)
+        @if($orders->count() > 0)
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
@@ -73,9 +87,15 @@
                         </td>
 
                         <!-- Delivery Location -->
-                        <td class="py-4 px-5 text-slate-700 max-w-xs">
-                            <span class="block font-medium">{{ $ord->locality }}, Chennai</span>
-                            <span class="text-[10px] text-apple-subtle block">{{ $ord->shipping_address }} ({{ $ord->pincode }})</span>
+                        <td class="py-4 px-5 text-slate-700">
+                            @include('admin.partials.location-actions', [
+                                'address' => $ord->shipping_address ?? null,
+                                'locality' => $ord->locality ?? null,
+                                'pincode' => $ord->pincode ?? null,
+                                'latitude' => $ord->latitude ?? null,
+                                'longitude' => $ord->longitude ?? null,
+                                'mapLink' => $ord->map_link ?? null,
+                            ])
                         </td>
 
                         <!-- Total Amount -->
@@ -105,14 +125,16 @@
                 <span class="material-symbols-outlined text-[28px]">receipt_long</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Orders Received Yet</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedStatus !== '') ? 'No Matching Orders Found' : 'No Orders Received Yet' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    When customers buy 2nd hand products on Sellorax, their purchase requests will appear here with contact details.
+                    {{ ($search !== '' || $selectedStatus !== '') ? 'Try clearing the status filter or search query.' : 'When customers buy 2nd hand products on Sellorax, their purchase requests will appear here with contact details.' }}
                 </p>
             </div>
         </div>
         @endif
     </div>
+
+    @include('admin.partials.pagination', ['paginator' => $orders, 'label' => 'orders'])
 
 </div>
 @endsection

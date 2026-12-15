@@ -24,11 +24,30 @@
         </div>
     </div>
 
-    <!-- Category-wise Product Listing -->
-    @if($totalProductCount > 0)
+    <!-- Search, Category Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.products'),
+        'placeholder' => 'Search product, sub-category, brand...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'category_id',
+        'filterLabel' => 'Category',
+        'filterValue' => $selectedCategory,
+        'filterAllLabel' => 'All Categories',
+        'filterOptions' => $allCategories->pluck('name', 'id')->toArray(),
+    ])
+
+    <!-- Category-wise Paginated Product Listing -->
+    @if($products->count() > 0)
+        @php
+            $groupedProducts = $products->getCollection()->groupBy('category_id');
+        @endphp
         <div class="space-y-8">
-            @foreach($categories as $cat)
-                @if($cat->products->count() > 0)
+            @foreach($groupedProducts as $catId => $catProducts)
+                @php
+                    $cat = $catProducts->first()?->category;
+                @endphp
                 <div class="space-y-4">
                     <!-- Category Header Group -->
                     <div class="flex items-center gap-3 pb-2 border-b border-apple-border">
@@ -36,14 +55,14 @@
                             <span class="material-symbols-outlined text-[18px]">category</span>
                         </div>
                         <div>
-                            <h3 class="font-headline font-extrabold text-base text-apple-text tracking-tight">{{ $cat->name }}</h3>
-                            <span class="text-[11px] text-apple-subtle font-medium">{{ $cat->products->count() }} product(s) listed under this category</span>
+                            <h3 class="font-headline font-extrabold text-base text-apple-text tracking-tight">{{ $cat?->name ?? 'General' }}</h3>
+                            <span class="text-[11px] text-apple-subtle font-medium">{{ $catProducts->count() }} product(s) shown on this page</span>
                         </div>
                     </div>
 
                     <!-- Products Grid under this Category -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                        @foreach($cat->products as $prod)
+                        @foreach($catProducts as $prod)
                         @php
                             $sub = $prod->subCategory;
                             $brand = $prod->brand;
@@ -110,25 +129,31 @@
                         @endforeach
                     </div>
                 </div>
-                @endif
             @endforeach
         </div>
+        @include('admin.partials.pagination', ['paginator' => $products, 'label' => 'products'])
     @else
-        <!-- Empty State (No Products are added yet) -->
+        <!-- Empty State -->
         <div class="bg-white rounded-2xl border border-apple-border p-12 text-center shadow-xs space-y-3">
             <div class="w-14 h-14 rounded-2xl bg-blue-50 text-apple-blue flex items-center justify-center mx-auto">
                 <span class="material-symbols-outlined text-[28px]">inventory_2</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Products Added Yet</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedCategory !== '') ? 'No Matching Products Found' : 'No Products Added Yet' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    Only upon adding products they will show here grouped under their respective categories.
+                    {{ ($search !== '' || $selectedCategory !== '') ? 'Try changing the category filter or search term.' : 'Only upon adding products they will show here grouped under their respective categories.' }}
                 </p>
             </div>
+            @if($search !== '' || $selectedCategory !== '')
+            <a href="{{ route('admin.products', ['per_page' => $perPage]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-apple-blue hover:bg-blue-600 text-white font-headline font-bold text-xs transition-colors">
+                Reset Filters
+            </a>
+            @else
             <a href="{{ route('admin.sub-categories') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-apple-blue hover:bg-blue-600 text-white font-headline font-bold text-xs transition-colors">
                 <span class="material-symbols-outlined text-[16px]">account_tree</span>
                 <span>+ Add Sub-Category to Sync Catalog</span>
             </a>
+            @endif
         </div>
     @endif
 

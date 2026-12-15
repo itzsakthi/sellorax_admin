@@ -15,13 +15,22 @@
             </p>
         </div>
         <div class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold font-headline">
-            {{ count($activeUsers) }} Active Users
+            {{ $activeUsers->total() }} Active Users
         </div>
     </div>
 
+    <!-- Search & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.active-list'),
+        'placeholder' => 'Search name, phone, email, locality...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+    ])
+
     <!-- Active Users Table -->
     <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden">
-        @if(count($activeUsers) > 0)
+        @if($activeUsers->count() > 0)
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
@@ -72,14 +81,16 @@
                 <span class="material-symbols-outlined text-[28px]">how_to_reg</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Active Users Yet</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ $search !== '' ? 'No Matching Active Users Found' : 'No Active Users Yet' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    Users who register, verify OTP, or interact with Sellorax will appear here automatically.
+                    {{ $search !== '' ? 'Try a different search keyword or reset filters.' : 'Users who register, verify OTP, or interact with Sellorax will appear here automatically.' }}
                 </p>
             </div>
         </div>
         @endif
     </div>
+
+    @include('admin.partials.pagination', ['paginator' => $activeUsers, 'label' => 'active users'])
 
 </div>
 @endsection

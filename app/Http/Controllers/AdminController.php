@@ -22,6 +22,14 @@ use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
+    private const PER_PAGE_OPTIONS = [5, 10, 25, 50];
+
+    private function resolvePerPage(Request $request, int $default = 10): int
+    {
+        $perPage = (int) $request->query('per_page', $default);
+        return in_array($perPage, self::PER_PAGE_OPTIONS, true) ? $perPage : $default;
+    }
+
     /**
      * Dashboard with Apt Metrics and Real-time Activity
      */
@@ -99,11 +107,25 @@ class AdminController extends Controller
     // SELL PRODUCTS: 1. CATEGORIES
     // ==========================================
 
-    public function categories()
+    public function categories(Request $request)
     {
-        $categories = Category::with('attribute')->withCount('subCategories', 'products')->latest()->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+
+        $query = Category::with('attribute')->withCount('subCategories', 'products');
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhereHas('attribute', fn ($aq) => $aq->where('name', 'like', $like));
+            });
+        }
+
+        $categories = $query->latest()->paginate($perPage)->withQueryString();
         $attributes = Attribute::orderBy('name')->get();
-        return view('admin.categories', compact('categories', 'attributes'));
+
+        return view('admin.categories', compact('categories', 'attributes', 'perPage', 'perPageOptions', 'search'));
     }
 
     public function storeCategory(Request $request)
@@ -173,11 +195,29 @@ class AdminController extends Controller
     // SELL PRODUCTS: 2. SUB-CATEGORIES
     // ==========================================
 
-    public function subCategories()
+    public function subCategories(Request $request)
     {
-        $subCategories = SubCategory::with(['category.attribute'])->latest()->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedCategory = (string) $request->query('category_id', '');
+
+        $query = SubCategory::with(['category.attribute']);
+        if ($selectedCategory !== '') {
+            $query->where('category_id', $selectedCategory);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', $like));
+            });
+        }
+
+        $subCategories = $query->latest()->paginate($perPage)->withQueryString();
         $categories = Category::with('attribute')->orderBy('name')->get();
-        return view('admin.sub-categories', compact('subCategories', 'categories'));
+
+        return view('admin.sub-categories', compact('subCategories', 'categories', 'perPage', 'perPageOptions', 'search', 'selectedCategory'));
     }
 
     public function storeSubCategory(Request $request)
@@ -261,10 +301,23 @@ class AdminController extends Controller
     // SELL PRODUCTS: 3. ATTRIBUTES (Dynamic Options Repeater)
     // ==========================================
 
-    public function attributes()
+    public function attributes(Request $request)
     {
-        $attributes = Attribute::latest()->get();
-        return view('admin.attributes', compact('attributes'));
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+
+        $query = Attribute::query();
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhere('options', 'like', $like);
+            });
+        }
+
+        $attributes = $query->latest()->paginate($perPage)->withQueryString();
+        return view('admin.attributes', compact('attributes', 'perPage', 'perPageOptions', 'search'));
     }
 
     public function storeAttribute(Request $request)
@@ -314,10 +367,19 @@ class AdminController extends Controller
     // SELL PRODUCTS: 4. BRANDS
     // ==========================================
 
-    public function brands()
+    public function brands(Request $request)
     {
-        $brands = Brand::withCount('products')->latest()->get();
-        return view('admin.brands', compact('brands'));
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+
+        $query = Brand::withCount('products');
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $brands = $query->latest()->paginate($perPage)->withQueryString();
+        return view('admin.brands', compact('brands', 'perPage', 'perPageOptions', 'search'));
     }
 
     public function storeBrand(Request $request)
@@ -361,26 +423,47 @@ class AdminController extends Controller
     // SELL PRODUCTS: 5. PRODUCTS (Category-wise grouping)
     // ==========================================
 
-    public function products()
+    public function products(Request $request)
     {
-        $categories = Category::with(['subCategories', 'products' => function ($q) {
-            $q->with(['subCategory', 'attribute', 'brand']);
-        }])->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedCategory = (string) $request->query('category_id', '');
+
+        $query = Product::with(['category', 'subCategory', 'attribute', 'brand']);
+        if ($selectedCategory !== '') {
+            $query->where('category_id', $selectedCategory);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', $like))
+                  ->orWhereHas('subCategory', fn ($sq) => $sq->where('name', 'like', $like))
+                  ->orWhereHas('brand', fn ($bq) => $bq->where('name', 'like', $like));
+            });
+        }
+
+        $products = $query->latest()->paginate($perPage)->withQueryString();
 
         $allCategories = Category::with('subCategories')->orderBy('name')->get();
         $allSubCategories = SubCategory::with('category')->orderBy('name')->get();
         $allAttributes = Attribute::orderBy('name')->get();
         $allBrands = Brand::orderBy('name')->get();
 
-        $totalProductCount = Product::count();
+        $totalProductCount = $products->total();
 
         return view('admin.products', compact(
-            'categories',
+            'products',
             'allCategories',
             'allSubCategories',
             'allAttributes',
             'allBrands',
-            'totalProductCount'
+            'totalProductCount',
+            'perPage',
+            'perPageOptions',
+            'search',
+            'selectedCategory'
         ));
     }
 
@@ -448,11 +531,32 @@ class AdminController extends Controller
     // BUY PRODUCTS: 2ND HAND PRODUCTS
     // ==========================================
 
-    public function secondHand()
+    public function secondHand(Request $request)
     {
-        $products = SecondHandProduct::latest()->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedCategory = trim((string) $request->query('category', ''));
+
+        $query = SecondHandProduct::query();
+        if ($selectedCategory !== '') {
+            $query->where('category', $selectedCategory);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                  ->orWhere('brand', 'like', $like)
+                  ->orWhere('category', 'like', $like)
+                  ->orWhere('size', 'like', $like);
+            });
+        }
+
+        $products = $query->latest()->paginate($perPage)->withQueryString();
+        $filterCategories = SecondHandProduct::whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category');
         $brands = Brand::orderBy('name')->get();
-        return view('admin.second-hand', compact('products', 'brands'));
+
+        return view('admin.second-hand', compact('products', 'brands', 'filterCategories', 'selectedCategory', 'perPage', 'perPageOptions', 'search'));
     }
  
     public function storeSecondHand(Request $request)
@@ -559,10 +663,32 @@ class AdminController extends Controller
     // OPERATIONS: ORDERS (2nd Hand Purchases)
     // ==========================================
 
-    public function orders()
+    public function orders(Request $request)
     {
-        $orders = Order::with('items')->latest()->get();
-        return view('admin.orders', compact('orders'));
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedStatus = trim((string) $request->query('status', ''));
+
+        $query = Order::with('items');
+        if ($selectedStatus !== '') {
+            $query->where('order_status', $selectedStatus);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('order_number', 'like', $like)
+                  ->orWhere('user_name', 'like', $like)
+                  ->orWhere('phone', 'like', $like)
+                  ->orWhere('email', 'like', $like)
+                  ->orWhere('locality', 'like', $like)
+                  ->orWhere('shipping_address', 'like', $like)
+                  ->orWhereHas('items', fn ($iq) => $iq->where('product_name', 'like', $like));
+            });
+        }
+
+        $orders = $query->latest()->paginate($perPage)->withQueryString();
+        return view('admin.orders', compact('orders', 'perPage', 'perPageOptions', 'search', 'selectedStatus'));
     }
 
     public function updateOrderStatus(Request $request, $id)
@@ -587,10 +713,34 @@ class AdminController extends Controller
     // OPERATIONS: SCRAP REQUESTS
     // ==========================================
 
-    public function requestView()
+    public function requestView(Request $request)
     {
-        $requests = ScrapRequest::latest()->get();
-        return view('admin.request-view', compact('requests'));
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedStatus = trim((string) $request->query('status', ''));
+
+        $query = ScrapRequest::query();
+        if ($selectedStatus !== '') {
+            $query->where('status', $selectedStatus);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('request_number', 'like', $like)
+                  ->orWhere('user_name', 'like', $like)
+                  ->orWhere('mobile', 'like', $like)
+                  ->orWhere('product_name', 'like', $like)
+                  ->orWhere('brand', 'like', $like)
+                  ->orWhere('size', 'like', $like)
+                  ->orWhere('address', 'like', $like)
+                  ->orWhere('locality', 'like', $like)
+                  ->orWhere('pincode', 'like', $like);
+            });
+        }
+
+        $requests = $query->latest()->paginate($perPage)->withQueryString();
+        return view('admin.request-view', compact('requests', 'perPage', 'perPageOptions', 'search', 'selectedStatus'));
     }
 
     public function updateScrapStatus(Request $request, $id)
@@ -607,10 +757,35 @@ class AdminController extends Controller
     // OPERATIONS: SERVICE REQUESTS
     // ==========================================
 
-    public function serviceRequests()
+    public function serviceRequests(Request $request)
     {
-        $requests = ServiceRequest::latest()->get();
-        return view('admin.service-requests', compact('requests'));
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedStatus = trim((string) $request->query('status', ''));
+
+        $query = ServiceRequest::query();
+        if ($selectedStatus !== '') {
+            $query->where('status', $selectedStatus);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('booking_number', 'like', $like)
+                  ->orWhere('customer_name', 'like', $like)
+                  ->orWhere('mobile', 'like', $like)
+                  ->orWhere('appliance', 'like', $like)
+                  ->orWhere('issue', 'like', $like)
+                  ->orWhere('address', 'like', $like)
+                  ->orWhere('locality', 'like', $like)
+                  ->orWhere('pincode', 'like', $like)
+                  ->orWhere('slot', 'like', $like)
+                  ->orWhere('technician', 'like', $like);
+            });
+        }
+
+        $requests = $query->latest()->paginate($perPage)->withQueryString();
+        return view('admin.service-requests', compact('requests', 'perPage', 'perPageOptions', 'search', 'selectedStatus'));
     }
 
     public function updateServiceStatus(Request $request, $id)
@@ -634,6 +809,7 @@ class AdminController extends Controller
             'mobile' => $request->input('mobile', $service->mobile),
             'appliance' => $request->input('appliance', $service->appliance),
             'issue' => $request->input('issue', $service->issue),
+            'address' => $request->input('address', $service->address),
             'slot' => $request->input('slot', $service->slot),
             'estimated_amount' => $isLocked ? $service->estimated_amount : $request->input('estimated_amount', $service->estimated_amount),
             'technician' => $request->input('technician', $service->technician),
@@ -655,13 +831,27 @@ class AdminController extends Controller
     // OPERATIONS: SERVICE CATALOG (Appliances & Issues)
     // ==========================================
 
-    public function serviceCatalog()
+    public function serviceCatalog(Request $request)
     {
-        $appliances = ServiceAppliance::with(['issues' => function ($q) {
-            $q->orderBy('id');
-        }])->orderBy('sort_order')->orderBy('id')->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
 
-        return view('admin.service-catalog', compact('appliances'));
+        $query = ServiceAppliance::with(['issues' => function ($q) {
+            $q->orderBy('id');
+        }]);
+
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhereHas('issues', fn ($iq) => $iq->where('issue_name', 'like', $like));
+            });
+        }
+
+        $appliances = $query->orderBy('sort_order')->orderBy('id')->paginate($perPage)->withQueryString();
+
+        return view('admin.service-catalog', compact('appliances', 'perPage', 'perPageOptions', 'search'));
     }
 
     public function storeServiceAppliance(Request $request)
@@ -752,12 +942,33 @@ class AdminController extends Controller
     // BUY PRODUCTS: CLEARANCE STOCK
     // ==========================================
 
-    public function clearanceStock()
+    public function clearanceStock(Request $request)
     {
-        $products = ClearanceProduct::latest()->get();
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
+        $selectedCategory = trim((string) $request->query('category', ''));
+
+        $query = ClearanceProduct::query();
+        if ($selectedCategory !== '') {
+            $query->where('category', $selectedCategory);
+        }
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)
+                  ->orWhere('brand', 'like', $like)
+                  ->orWhere('category', 'like', $like)
+                  ->orWhere('size', 'like', $like);
+            });
+        }
+
+        $products = $query->latest()->paginate($perPage)->withQueryString();
+        $filterCategories = ClearanceProduct::whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category');
         $categories = Category::orderBy('name')->get();
         $brands = Brand::orderBy('name')->get();
-        return view('admin.clearance', compact('products', 'categories', 'brands'));
+
+        return view('admin.clearance', compact('products', 'categories', 'brands', 'filterCategories', 'selectedCategory', 'perPage', 'perPageOptions', 'search'));
     }
 
     public function storeClearanceStock(Request $request)
@@ -886,21 +1097,50 @@ class AdminController extends Controller
     // CUSTOMERS: ACTIVE & INACTIVE LISTS
     // ==========================================
 
-    public function activeList()
+    public function activeList(Request $request)
     {
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
         $oneMonthAgo = now()->subDays(30);
-        $activeUsers = User::where('last_active_at', '>=', $oneMonthAgo)->latest('last_active_at')->get();
-        return view('admin.active-list', compact('activeUsers'));
+
+        $query = User::where('last_active_at', '>=', $oneMonthAgo);
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhere('phone', 'like', $like)
+                  ->orWhere('email', 'like', $like)
+                  ->orWhere('locality', 'like', $like);
+            });
+        }
+
+        $activeUsers = $query->latest('last_active_at')->paginate($perPage)->withQueryString();
+        return view('admin.active-list', compact('activeUsers', 'perPage', 'perPageOptions', 'search'));
     }
 
-    public function inactiveList()
+    public function inactiveList(Request $request)
     {
+        $perPage = $this->resolvePerPage($request, 10);
+        $perPageOptions = self::PER_PAGE_OPTIONS;
+        $search = trim((string) $request->query('search', ''));
         $oneMonthAgo = now()->subDays(30);
-        $inactiveUsers = User::where(function ($q) use ($oneMonthAgo) {
-            $q->where('last_active_at', '<', $oneMonthAgo)->orWhereNull('last_active_at');
-        })->latest('created_at')->get();
 
-        return view('admin.inactive-list', compact('inactiveUsers'));
+        $query = User::where(function ($q) use ($oneMonthAgo) {
+            $q->where('last_active_at', '<', $oneMonthAgo)->orWhereNull('last_active_at');
+        });
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                  ->orWhere('phone', 'like', $like)
+                  ->orWhere('email', 'like', $like)
+                  ->orWhere('locality', 'like', $like);
+            });
+        }
+
+        $inactiveUsers = $query->latest('created_at')->paginate($perPage)->withQueryString();
+        return view('admin.inactive-list', compact('inactiveUsers', 'perPage', 'perPageOptions', 'search'));
     }
 
     // ==========================================

@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - Sellorax Console</title>
     
-    <!-- Favicon -->
+    <!-- Favicon & PWA -->
     <link rel="icon" type="image/png" href="{{ asset('sellorax_logo.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ asset('sellorax_logo.png') }}">
+    @include('admin.partials.pwa-head')
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,11 +109,18 @@
 
         </div>
 
-        <div class="text-center mt-6 text-xs text-apple-subtle font-medium">
-            &copy; {{ date('Y') }} Sellorax India • Chennai Operations Console
+        <div class="text-center mt-5 space-y-3">
+            <button type="button" onclick="openSelloraxInstallModal()" class="pwa-install-trigger hidden mx-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-emerald-50 text-primary border border-emerald-200 font-headline font-bold text-xs shadow-xs transition-all">
+                <span class="material-symbols-outlined text-[16px]">install_mobile</span>
+                <span>Install Sellorax Admin App</span>
+            </button>
+            <div class="text-xs text-apple-subtle font-medium">
+                &copy; {{ date('Y') }} Sellorax India • Chennai Operations Console
+            </div>
         </div>
 
     </div>
 
+    @include('admin.partials.pwa-install-prompt')
 </body>
 </html>

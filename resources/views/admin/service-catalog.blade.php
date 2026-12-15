@@ -11,7 +11,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <h2 class="font-headline text-lg sm:text-xl font-extrabold text-apple-text tracking-tight">Service Appliances & Issues Catalog</h2>
-                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase tracking-wider">{{ count($appliances) }} Appliances</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase tracking-wider">{{ $appliances->total() }} Appliances</span>
             </div>
             <p class="text-xs text-apple-subtle mt-0.5">Manage service appliances, diagnostic issues, and pricing displayed on the Sellorax Service Request page.</p>
         </div>
@@ -21,7 +21,17 @@
         </button>
     </div>
 
+    <!-- Search & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.service-catalog'),
+        'placeholder' => 'Search appliance name or diagnostic issue...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+    ])
+
     <!-- Appliances & Issues Cards -->
+    @if($appliances->count() > 0)
     <div class="space-y-5">
         @foreach($appliances as $app)
         <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden hover:shadow-md transition-all">
@@ -80,6 +90,20 @@
         </div>
         @endforeach
     </div>
+    @include('admin.partials.pagination', ['paginator' => $appliances, 'label' => 'appliances'])
+    @else
+    <div class="bg-white rounded-2xl border border-apple-border p-12 text-center shadow-xs space-y-3">
+        <div class="w-14 h-14 rounded-2xl bg-blue-50 text-apple-blue flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[28px]">handyman</span>
+        </div>
+        <div class="space-y-1">
+            <h3 class="font-headline font-bold text-base text-apple-text">{{ $search !== '' ? 'No Matching Service Appliances Found' : 'No Service Appliances Configured Yet' }}</h3>
+            <p class="text-xs text-apple-subtle max-w-sm mx-auto">
+                {{ $search !== '' ? 'Try a different search keyword or reset filters.' : 'Add service appliances and diagnostic issues to display them on the Service Request page.' }}
+            </p>
+        </div>
+    </div>
+    @endif
 
 </div>
 

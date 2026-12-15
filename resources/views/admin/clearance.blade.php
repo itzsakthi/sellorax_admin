@@ -21,8 +21,22 @@
         </button>
     </div>
 
+    <!-- Search, Category Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.clearance'),
+        'placeholder' => 'Search clearance product, brand, category, size...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'category',
+        'filterLabel' => 'Category',
+        'filterValue' => $selectedCategory,
+        'filterAllLabel' => 'All Categories',
+        'filterOptions' => $filterCategories->mapWithKeys(fn ($c) => [$c => $c])->toArray(),
+    ])
+
     <!-- Clearance Stock Grid -->
-    @if(count($products) > 0)
+    @if($products->count() > 0)
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         @foreach($products as $item)
         <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
@@ -85,15 +99,16 @@
         </div>
         @endforeach
     </div>
+    @include('admin.partials.pagination', ['paginator' => $products, 'label' => 'clearance products'])
     @else
     <div class="bg-white rounded-2xl border border-apple-border p-12 text-center shadow-xs space-y-3">
         <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <span class="material-symbols-outlined text-[28px]">local_offer</span>
         </div>
         <div class="space-y-1">
-            <h3 class="font-headline font-bold text-base text-apple-text">No Clearance Stock Added</h3>
+            <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedCategory !== '') ? 'No Matching Clearance Stock' : 'No Clearance Stock Added' }}</h3>
             <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                Add clearance stock here to display them live in the "Buy Clearance Stock" section on the Sellorax storefront.
+                {{ ($search !== '' || $selectedCategory !== '') ? 'Try adjusting your category filter or search query.' : 'Add clearance stock here to display them live in the "Buy Clearance Stock" section on the Sellorax storefront.' }}
             </p>
         </div>
         <button onclick="openClearanceModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-headline font-bold text-xs transition-all apple-btn shadow-xs inline-flex items-center gap-1.5">

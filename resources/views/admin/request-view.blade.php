@@ -14,20 +14,41 @@
         </div>
         <div class="flex items-center gap-2">
             <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 font-headline">
-                {{ count($requests) }} Requests
+                {{ $requests->total() }} Requests
             </span>
         </div>
     </div>
 
+    <!-- Search, Status Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.request-view'),
+        'placeholder' => 'Search customer, mobile, product, brand, size...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'status',
+        'filterLabel' => 'Status',
+        'filterValue' => $selectedStatus,
+        'filterAllLabel' => 'All Statuses',
+        'filterOptions' => [
+            'Pending' => 'Pending',
+            'Inspection Scheduled' => 'Scheduled',
+            'Pickup Completed' => 'Picked Up',
+            'Paid via UPI' => 'Paid',
+            'Cancelled' => 'Cancelled',
+        ],
+    ])
+
     <!-- Main Table Card: Strictly User Name, Mobile, Product, Size, Brand -->
     <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden">
-        @if(count($requests) > 0)
+        @if($requests->count() > 0)
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-apple-border text-apple-subtle font-headline font-bold uppercase text-[10px] tracking-wider">
                         <th class="py-3 px-5">User Name</th>
                         <th class="py-3 px-5">Mobile</th>
+                        <th class="py-3 px-5">Address & Location</th>
                         <th class="py-3 px-5">Product</th>
                         <th class="py-3 px-5">Size</th>
                         <th class="py-3 px-5">Brand</th>
@@ -54,6 +75,18 @@
                         <!-- 2. Mobile -->
                         <td class="py-3.5 px-5 font-mono text-slate-700">
                             {{ $uMobile }}
+                        </td>
+
+                        <!-- Address & Exact Location -->
+                        <td class="py-3.5 px-5">
+                            @include('admin.partials.location-actions', [
+                                'address' => $req->address ?? null,
+                                'locality' => $req->locality ?? null,
+                                'pincode' => $req->pincode ?? null,
+                                'latitude' => $req->latitude ?? null,
+                                'longitude' => $req->longitude ?? null,
+                                'mapLink' => $req->map_link ?? null,
+                            ])
                         </td>
 
                         <!-- 3. Product -->
@@ -105,14 +138,16 @@
                 <span class="material-symbols-outlined text-[28px]">recycling</span>
             </div>
             <div class="space-y-1">
-                <h3 class="font-headline font-bold text-base text-apple-text">No Scrap Requests Found</h3>
+                <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedStatus !== '') ? 'No Matching Scrap Requests' : 'No Scrap Requests Found' }}</h3>
                 <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                    No customers have submitted scrap valuation requests yet. They will appear here when submitted.
+                    {{ ($search !== '' || $selectedStatus !== '') ? 'Try clearing the status filter or search query.' : 'No customers have submitted scrap valuation requests yet. They will appear here when submitted.' }}
                 </p>
             </div>
         </div>
         @endif
     </div>
+
+    @include('admin.partials.pagination', ['paginator' => $requests, 'label' => 'scrap requests'])
 
 </div>
 @endsection

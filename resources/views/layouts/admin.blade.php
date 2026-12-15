@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>@yield('title', 'Sellorax Admin Console')</title>
     
-    <!-- Favicon -->
+    <!-- Favicon & PWA -->
     <link rel="icon" type="image/png" href="{{ asset('sellorax_logo.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ asset('sellorax_logo.png') }}">
+    @include('admin.partials.pwa-head')
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -267,6 +266,12 @@
                 </div>
             </div>
 
+            <!-- Install Admin App Button (Shown on mobile/PWA-eligible browsers when not installed) -->
+            <button type="button" onclick="openSelloraxInstallModal()" class="pwa-install-trigger hidden w-full mb-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-primary font-headline font-bold text-xs transition-all apple-btn border border-emerald-200/80 shadow-xs">
+                <span class="material-symbols-outlined text-[16px]">install_mobile</span>
+                <span>Install Admin App</span>
+            </button>
+
             <!-- Logout Button -->
             <form action="{{ route('admin.logout') }}" method="POST">
                 @csrf
@@ -457,6 +462,40 @@
             pendingStatusSelect = null;
             pendingStatusPrev = null;
         }
+
+        async function copyLocationValue(btn, text) {
+            if (!text) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                const label = btn?.querySelector('.copy-label');
+                const icon = btn?.querySelector('.material-symbols-outlined');
+                if (label) {
+                    const origText = label.dataset.orig || label.textContent;
+                    label.dataset.orig = origText;
+                    label.textContent = 'Copied!';
+                    if (icon) icon.textContent = 'check';
+                    btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                    setTimeout(() => {
+                        label.textContent = origText;
+                        if (icon) icon.textContent = 'content_copy';
+                        btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                    }, 1600);
+                }
+            } catch (e) {
+                alert('Location: ' + text);
+            }
+        }
     </script>
 
     <!-- Global Status Change Confirmation Modal -->
@@ -482,6 +521,7 @@
             </div>
         </div>
     </div>
+    @include('admin.partials.pwa-install-prompt')
     @stack('scripts')
 </body>
 </html>

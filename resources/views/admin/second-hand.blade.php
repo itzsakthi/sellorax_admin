@@ -18,8 +18,22 @@
         </button>
     </div>
 
+    <!-- Search, Category Filter & Per-Page Controls -->
+    @include('admin.partials.list-controls', [
+        'action' => route('admin.second-hand'),
+        'placeholder' => 'Search title, brand, category, size...',
+        'search' => $search,
+        'perPage' => $perPage,
+        'perPageOptions' => $perPageOptions,
+        'filterName' => 'category',
+        'filterLabel' => 'Category',
+        'filterValue' => $selectedCategory,
+        'filterAllLabel' => 'All Categories',
+        'filterOptions' => $filterCategories->mapWithKeys(fn ($c) => [$c => $c])->toArray(),
+    ])
+
     <!-- 2nd Hand Products Grid -->
-    @if(count($products) > 0)
+    @if($products->count() > 0)
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         @foreach($products as $item)
         <div class="bg-white rounded-2xl border border-apple-border shadow-xs overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
@@ -65,15 +79,16 @@
         </div>
         @endforeach
     </div>
+    @include('admin.partials.pagination', ['paginator' => $products, 'label' => '2nd hand products'])
     @else
     <div class="bg-white rounded-2xl border border-apple-border p-12 text-center shadow-xs space-y-3">
         <div class="w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
             <span class="material-symbols-outlined text-[28px]">shopping_bag</span>
         </div>
         <div class="space-y-1">
-            <h3 class="font-headline font-bold text-base text-apple-text">No 2nd Hand Products in Inventory</h3>
+            <h3 class="font-headline font-bold text-base text-apple-text">{{ ($search !== '' || $selectedCategory !== '') ? 'No Matching 2nd Hand Products' : 'No 2nd Hand Products in Inventory' }}</h3>
             <p class="text-xs text-apple-subtle max-w-sm mx-auto">
-                Add refurbished appliances to sell on the Sellorax storefront.
+                {{ ($search !== '' || $selectedCategory !== '') ? 'Try changing the category filter or search term.' : 'Add refurbished appliances to sell on the Sellorax storefront.' }}
             </p>
         </div>
         <button onclick="openSecondHandModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-headline font-bold text-xs transition-colors">
